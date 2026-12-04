@@ -1,0 +1,105 @@
+import numpy as np
+from decimal import Decimal
+
+class KeccakTorusState:
+    def __init__(self):
+        # Ein deterministischer 5x5x64 Bit State (1600 Bits)
+        self.state = np.zeros((5, 5, 64), dtype=np.uint8)
+        # Initialisierung mit einer festen pseudorandomisierten Phasen-Signatur
+        np.random.seed(42)
+        self.state = np.random.randint(0, 2, size=(5, 5, 64), dtype=np.uint8)
+
+    def theta_step(self):
+        """
+        Theta (Paritäts-Interferenz): Lineare Faltung im Vektorraum F_2.
+        Jedes Bit wird mit den Paritäten der benachbarten Spalten überlagert.
+        """
+        C = np.zeros((5, 64), dtype=np.uint8)
+        for x in range(5):
+            # Spaltenparität
+            C[x] = np.bitwise_xor.reduce(self.state[x, :, :], axis=0)
+            
+        next_state = np.copy(self.state)
+        for x in range(5):
+            # Überlagerung mit Nachbarspalten x-1 und x+1
+            for y in range(5):
+                # Zyklische Phasenverschiebung in Z/64Z
+                shifted_right = np.roll(C[(x + 1) % 5], 1)
+                next_state[x, y] = self.state[x, y] ^ C[(x - 1) % 5] ^ shifted_right
+        self.state = next_state
+
+    def rho_step(self):
+        """
+        Rho (Phasen-Rotation): Zyklische Shift-Gruppenoperation in Z/64Z.
+        Die relativen Phasenbeziehungen auf dem Kreis bleiben starr erhalten.
+        """
+        # Starre Rotations-Offsets nach Keccak-Spezifikation (Beispielwerte)
+        offsets = [
+            [0,  36,  3, 41, 18],
+            [1,  44, 10, 45,  2],
+            [62,  6, 43, 15, 61],
+            [28, 55, 25, 21, 56],
+            [27, 20, 39,  8, 14]
+        ]
+        for x in range(5):
+            for y in range(5):
+                self.state[x, y] = np.roll(self.state[x, y], offsets[x][y])
+
+    def pi_step(self):
+        """
+        Pi (Torus-Transposition): Klassischer Automorphismus auf dem zweidimensionalen Torus.
+        (x, y) -> (y, (2x + 3y) mod 5). Kein Bitverlust!
+        """
+        next_state = np.copy(self.state)
+        for x in range(5):
+            for y in range(5):
+                next_state[y, (2*x + 3*y) % 5] = self.state[x, y]
+        self.state = next_state
+
+class SpongeEpistemology:
+    def __init__(self, state_size: int = 1600, rate: int = 576, capacity: int = 1024):
+        self.b = state_size
+        self.r = rate
+        self.c = capacity
+
+    def analyze_entropy_and_phase(self) -> dict:
+        # Mathematisch-deterministische Entropieerhaltung
+        physical_entropy = self.b # Im Zustandsraum sind alle 1600 Bits konserviert
+        
+        # Die künstliche Sichtblende (Capacity) erzeugt die Täuschung
+        visible_fraction = (self.r / self.b) * 100
+        hidden_fraction = (self.c / self.b) * 100
+        
+        # Phasen-Invarianz: Permutationszyklus im diskreten Phasenraum
+        # Jede bijektive Permutationsgruppe besitzt geschlossene Orbits (Phasen-Signatur)
+        
+        return {
+            "Physikalische_Zustands_Kapazitaet": f"{self.b} Bits (Lossless)",
+            "Sichtbarer_Absorptionskanal_Rate (r)": f"{self.r} Bits ({visible_fraction:.1f}% des Zustands)",
+            "Kuenstlich_verborgene_Sichtblende (Capacity c)": f"{self.c} Bits ({hidden_fraction:.1f}% des Zustands)",
+            "Informations_Erhaltungs_Garantie": "100% (Da alle Runden-Transformationen bijektiv sind)",
+            "Epistemologisches_Resuemee": (
+                "Die Einweg-Eigenschaft ist kein mathematischer Kollaps (MP3-Lossy-Quantisierung), "
+                "sondern eine künstliche Beobachtungsbeschränkung. Die Phase bleibt im Dualraum invariant."
+            )
+        }
+
+# --- Simulation des verlustfreien Torus-Räderwerks ---
+torus = KeccakTorusState()
+initial_sum = np.sum(torus.state)
+
+# Führe eine vollständige Runde verlustfreier geometrischer Permutationen aus
+torus.theta_step()
+torus.rho_step()
+torus.pi_step()
+final_sum = np.sum(torus.state)
+
+# Epistemologische Auswertung
+analysis = SpongeEpistemology().analyze_entropy_and_phase()
+
+print(f"=== SYSTEMISCHE ZUSTANDS-ANALYSEN DES ALGEBRAISCHEN TORUS ===\n")
+print(f"Initialer Bit-Zustand (Summe aller Bits): {initial_sum} / 1600")
+print(f"Finaler Bit-Zustand nach deterministischen Rotationen: {final_sum} / 1600\n")
+
+import pprint
+pprint.pprint(analysis)
