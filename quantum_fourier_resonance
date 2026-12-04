@@ -1,0 +1,55 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+def simulate_quantum_fourier_resonance(r: int, m_bits_list: list):
+    """
+    Simuliert die diskrete Phasen-Resonanz (QFT/DFT-Intensität) über ein
+    periodisches Gitter mit der Periode r für verschiedene Registergrößen M = 2^m.
+    """
+    print("=" * 75)
+    print(f"FOURIER SPECTRAL RESONANCE SCHÄRFUNG (Gesetztes Perioden-Maß r = {r})")
+    print("=" * 75)
+
+    fig, axes = plt.subplots(len(m_bits_list), 1, figsize=(11, 3 * len(m_bits_list)), sharex=True)
+    if len(m_bits_list) == 1:
+        axes = [axes]
+
+    for idx, m_bits in enumerate(m_bits_list):
+        M = 2**m_bits  # Registergröße
+        K = M // r     # Anzahl der vollen Zyklen
+
+        # Berechnung des Dirichlet-Kernels für diskrete Frequenzen y
+        # A(y) = 1/sqrt(M*K) * sum_{j=0}^{K-1} e^(2pi * i * j * r * y / M)
+        y_states = np.arange(M)
+        amplitudes = np.zeros(M, dtype=complex)
+        
+        # Konstruktive Aufsummierung der Perioden-Phasenvektoren
+        for j in range(K):
+            phase = 2 * np.pi * j * r * y_states / M
+            amplitudes += np.exp(1j * phase)
+        
+        amplitudes /= np.sqrt(M * K)
+        probabilities = np.abs(amplitudes)**2
+
+        # Peak-Analyse
+        peaks = np.where(probabilities > 0.1)[0]
+        peak_val = np.max(probabilities)
+        
+        print(f"Register {m_bits}-Bit (M = {M:5d} Zustände) | Zyklen K = {K:3d} | Max Peak-Intensität: {peak_val:.4f}")
+
+        # Visualisierung
+        ax = axes[idx]
+        ax.plot(y_states / M, probabilities, label=f"{m_bits}-Bit Register (M={M}, K={K})", color='crimson' if m_bits > 8 else 'teal', alpha=0.85)
+        ax.fill_between(y_states / M, probabilities, color='crimson' if m_bits > 8 else 'teal', alpha=0.15)
+        ax.set_ylabel("Wahrscheinlichkeit $|A(y)|^2$")
+        ax.legend(loc="upper right")
+        ax.grid(True, linestyle="--", alpha=0.5)
+        ax.set_ylim(-0.05, 1.05)
+
+    plt.xlabel("Normalisierte Frequenz (y / M) ~ Phase s / r")
+    plt.suptitle("Dirac-Kamm-Schärfung: Je größer das Register M, desto schärfer die Resonanz", fontsize=13, fontweight='bold')
+    plt.tight_layout()
+    plt.show()
+
+# Simulation für ein 7-Bit und ein 10-Bit Register mit Periode r = 13
+simulate_quantum_fourier_resonance(r=13, m_bits_list=[7, 10])
