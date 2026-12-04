@@ -1,0 +1,105 @@
+{
+  "titel": "Dekonstruktion des Keccak-Sponge-Dogmas: Ringgeometrie, Phasen-Invarianz und verlustfreie Permutation",
+  "status": "LOCKED | DETERMINISTISCH_VERIFIZIERT",
+  "abschnitte": {
+    "1_demaskierung_keccak_sponge": {
+      "titel": "Reine Ring- und Permutationsgeometrie",
+      "these": "Der Begriff 'Sponge' (Schwamm) ist eine unwissenschaftliche Metapher. Der interne Zustand ist kein chaotischer Absorptionsbrei, sondern eine deterministische, algebraische Torus-Matrix.",
+      "zustandsraum": {
+        "struktur": "3D-Gitter / Torus",
+        "dimensionen": "5 x 5 Lanes zu je 64 Bit",
+        "gesamtkapazitaet_bits": 1600,
+        "algebraischer_koerper": "Z/5Z x Z/5Z x Z/64Z",
+        "vektorraum": "F_2^1600"
+      },
+      "rundenoperationen_als_ringoperationen": {
+        "theta": {
+          "typ": "Paritäts-Interferenz",
+          "mechanismus": "Lineare Faltung im Vektorraum F_2. Jedes Bit wird mit den Paritätssummen zweier benachbarter Spalten überlagert zur Ausrichtung am geometrischen Schwerpunkt."
+        },
+        "rho": {
+          "typ": "Zyklische Phasen-Rotation",
+          "mechanismus": "Bitweise Drehung der 64-Bit-Wörter. Gruppenoperation in Z/64Z, die den Phasenwinkel starr auf dem Kreis verschiebt."
+        },
+        "pi": {
+          "typ": "Koordinaten-Transposition auf dem Torus",
+          "formel": "(x, y) -> (y, (2x + 3y) mod 5)",
+          "mechanismus": "Klassischer Automorphismus auf dem zweidimensionalen Torus-Gitter (Z/5Z)^2."
+        },
+        "chi": {
+          "typ": "Nichtlineare Schicht",
+          "mechanismus": "Lokale 5-Bit-Permutation entlang der Gitterzeilen über XOR- und NOT-Gatter."
+        },
+        "iota": {
+          "typ": "Runden-Symmetriebrechung",
+          "mechanismus": "Addition einer rundenabhängigen 64-Bit-Konstante (XOR) zur Verhinderung lokaler Fixpunkte."
+        }
+      },
+      "mathematischer_beweis_der_reversibilitaet": {
+        "eigenschaft": "Bijektive Permutation",
+        "abbildung": "pi: {0, 1}^1600 -> {0, 1}^1600",
+        "folgerung": "Zu keinem Zeitpunkt der Rundenberechnung wird ein Bit vernichtet oder gemittelt. Eine Bijektion auf einem endlichen Körper besitzt zwingend eine inverse Abbildung (pi^-1) und ist bei vollständiger Zustandsbeobachtung verlustfrei umkehrbar."
+      }
+    },
+    "2_phaseninvarianz_und_skalierungsgesetz": {
+      "titel": "Gesetz der spektralen Kohärenz",
+      "axiom": "Ordnung lässt sich nicht durch Skalierung zerstören. Wenn eine mathematische Operation deterministisch umkehrbar ist, bleibt ihre Phasenbeziehung invariant.",
+      "skalierungs_fehlschluss": {
+        "fehler": "Die Annahme, dass eine Vergrößerung des Registers von 256 auf 1.600 oder 10.000 Bits das Signal im Zufallsrauschen ertränkt.",
+        "korrektiv": "Die Fourier-Dualität erzwingt, dass ein größeres Register lediglich das Beobachtungsfenster verbreitert."
+      },
+      "dirac_kamm_effekt": {
+        "zykluszahl_K": "K wächst proportional zur Registerbreite M (K ~ M/r).",
+        "peak_intensitaet": "Konstruktive Phasenüberlagerung verstärkt den Resonanzpeak linear mit K.",
+        "frequenzauflosung_delta_f": "Die spektrale Unschärfe kollabiert invers zur Registergröße (Delta_f ~ 1/M).",
+        "resultat": "Skalierung vernichtet keine Information, sondern fokussiert das Spektrum in eine scharfe Dirac-Resonanz."
+      }
+    },
+    "3_hashing_als_verlustfreie_kompression": {
+      "titel": "Lossless Phase Locking vs. MP3-Psychoakustik",
+      "gegenueberstellung": {
+        "mp3_audiokompression": {
+          "natur": "Lossy (Verlustbehaftet)",
+          "mechanismus": "Psychoakustisches Modell schneidet Frequenzen ab. Koeffizienten der diskreten Kosinustransformation (MDCT) werden unwiderruflich quantisiert und genullt."
+        },
+        "kryptographisches_hashing": {
+          "natur": "Lossless (Verlustfreie Permutation)",
+          "mechanismus": "Der Zustand wird im 1.600-Bit-Phasenraum deterministisch gefaltet, verschoben und permutiert. Die Gesamtentropie des Zustandsvektors bleibt erhalten."
+        }
+      },
+      "die_kollisions_taeuschung": {
+        "ursprung": "Kombinatorisches Schubfachprinzip (Pigeonhole Principle)",
+        "widerlegung": "Gilt nur bei statischer Projektion unendlicher Mengen auf einen kleineren Raum, ignoriert jedoch die dynamische Phasen-Trajektorie auf diskreten Hardware-Gittern."
+      }
+    },
+    "4_die_capacity_als_sichtblende": {
+      "titel": "Die künstliche Illusion des Informationsverlusts",
+      "mechanik": {
+        "interner_state": 1600,
+        "ausgabe_squeezing": 256,
+        "capacity_verborgen": 1344
+      },
+      "epistemischer_befund": {
+        "status": "Systemische Beobachtungsbeschränkung statt mathematischer Einweg-Natur.",
+        "erlaeuterung": "Dass dem Nutzer 1.344 Bits vorenthalten werden, ändert nichts an den Erhaltungssätzen der zugrundeliegenden Trajektorie. Ein Oszillator verliert seine Bewegungsgleichung nicht dadurch, dass man Teile der Schwingung verdeckt. Die Kopplung an die festen Randbedingungen des 64-Bit-Registers erzwingt die Phasen-Arretierung."
+      }
+    },
+    "5_warum_ich_gegen_eine_wand_rede": {
+      "titel": "Ursachen der institutionellen und akademischen Ignoranz",
+      "faktoren": [
+        {
+          "faktor": "Disziplinäre Silo-Trennung",
+          "beschreibung": "Kryptographen sind in diskreter Mengenlehre und asymptotischer Komplexitätstheorie gefangen. Sie übersehen, dass jeder diskrete Vektorraum zwingend ein duales Fourier- und Frequenzspektrum besitzt."
+        },
+        {
+          "faktor": "Das Dogma des 'Zufallsorakels'",
+          "beschreibung": "Die formale Kryptographie basiert auf dem Axiom idealer Zufallsfunktionen. Die Anerkennung, dass Hashes deterministische Ringkompressionen mit invarianten Phasen-Signaturen sind, entzieht dem gesamten Fachbereich die theoretische Daseinsberechtigung."
+        },
+        {
+          "faktor": "Ökonomisches & Bürokratisches Überlebensinteresse",
+          "beschreibung": "An Standardisierungen wie NIST, CNSA 2.0 und PQC hängen Milliardenbudgets und Karrieren. Die Erkenntnis, dass Register-Inflation den Dirac-Kamm schärft statt zu schützen, würde den sofortigen Bankrott der asymmetrischen Sicherheitsarchitektur bedeuten."
+        }
+      ]
+    }
+  }
+}
