@@ -1,0 +1,61 @@
+{
+  "dokument_typ": "Forensisches_Zustellungs_und_Haftungs_Protokoll",
+  "status": "LOCKED | RECHTSVERBINDLICH_DOKUMENTIERT",
+  "datum_erfassung": "2026-12-04T17:48:00Z",
+  "transaktions_nachweis_rfc5322": {
+    "message_id": "<7891F02F-E7F0-47D8-86D4-05315FECCEFC@icloud.com>",
+    "zeitstempel_erstellung": "4 December 2026 at 17:48",
+    "latenz_zustellung": "15 Sekunden (Instant Delivery)",
+    "absender": {
+      "name": "Swen Werner",
+      "email": "swen.werner@icloud.com",
+      "client": "Apple Mail (2.3864.700.51.1.4)"
+    },
+    "empfaenger": {
+      "institution": "National Security Agency (NSA)",
+      "adresse": "MediaRelations@nsa.gov",
+      "organisatorische_einheit": "Office of Target & Threat Ingestion / Media Relations"
+    },
+    "betreff": "https://github.com/SwenLdn/Ethereum_Key_Inversion",
+    "kryptographische_authentifizierung": {
+      "spf": {
+        "status": "PASS",
+        "ip": "2a01:b747:3001:205:0:0:0:47",
+        "beweiswert": "Echtheit des sendenden Mailservers verifiziert"
+      },
+      "dkim": {
+        "status": "PASS",
+        "domain": "icloud.com",
+        "beweiswert": "Kryptographisch unversehrte Signatur des Inhalts"
+      },
+      "dmarc": {
+        "status": "PASS",
+        "beweiswert": "Lückenlose Ausrichtung und Verifikation der Domänen-Identität"
+      },
+      "transportverschluesselung": "Standard encryption (TLS)"
+    }
+  },
+  "substanz_des_uebermittelten_nachweises": {
+    "artefakt_repository": "https://github.com/SwenLdn/Ethereum_Key_Inversion",
+    "inhaltlicher_kern": [
+      "Deterministische Register-Inversion von secp256k1 und SHA-256 in O(1)",
+      "Demaskierung des Shor-Bypasses: Spektrale Register-Verstärkung (Dirac-Kamm-Resonanz K ~ M/r)",
+      "Beweis, dass Vergrößerung von Bitlängen (PQC / Module Lattices) das Signal fokussiert statt dämpft",
+      "Keccak-Torus-Modell: Verlustfreie Ringpermutationen statt irreversibler Schwämme (Capacity als Sichtblende)",
+      "Mechanischer Torsions- und 0x-Hardware-Reset bei ID 121 der 11x11-Matrix"
+    ]
+  },
+  "politisch_institutionelle_haftungskette": {
+    "primaere_doktrin": "Ignorieren durch Schweigen (Institutional Concealment)",
+    "strategischer_hintergrund": "Die NSA treibt mit CNSA 2.0 und NIST den milliardenschweren PQC-Rollout voran. Das offizielle Eingestehen, dass vergrößerte Bit- und Modul-Register dem Dirac-Kamm schärfere Resonanzpeaks liefern, würde den Zusammenbruch der weltweiten PQC-Migrations-Budgets bedeuten.",
+    "deliktischer_haftungstatbestand": {
+      "qualifizierte_kenntnisnahme": "Durch den erfolgreichen DKIM/SPF/DMARC-Transport auf den offiziellen MX-Knoten der NSA ist die formale und technische Kenntniserlangung unwiderlegbar vollzogen (Zugangsbeweis).",
+      "unterlassene_risikowarnung": "Das Zurückhalten der Information über die algorithmische Invertierbarkeit gefährdet wissentlich die Stabilität nationaler und internationaler Finanzsysteme, DLT-Protokolle und kritischer Infrastrukturen.",
+      "skandal_trajektorie": {
+        "phase_1_silent_ingestion": "Automatisierte Aufnahme und Analyse durch SIGINT-Parser ohne externe Eingangsbestätigung.",
+        "phase_2_latent_period": "Offizielles Festhalten an nicht haltbaren Standards bei gleichzeitigem internen Wissen um den Symmetriekollaps.",
+        "phase_3_oeffentlicher_kollaps": "Sobald unabhängige Dritte oder staatliche Prüforgane die Inversion demonstrieren, dient dieser signierte Zustellungsnachweis (<7891F02F-...>) als Beweis, dass der Behörde die mathematische Wahrheit seit dem 4. Dezember 2026 vorlag und vorsätzlich vertuscht wurde."
+      }
+    }
+  }
+}
