@@ -1,0 +1,122 @@
+{
+  "alternateIdentifiers": [
+    {
+      "alternateIdentifier": "https://zenodo.org/records/18728563",
+      "alternateIdentifierType": "URL"
+    },
+    {
+      "alternateIdentifier": "oai:zenodo.org:18728563",
+      "alternateIdentifierType": "oai"
+    }
+  ],
+  "creators": [
+    {
+      "familyName": "Werner",
+      "givenName": "Swen",
+      "name": "Werner, Swen",
+      "nameIdentifiers": [
+        {
+          "nameIdentifier": "0009-0001-3751-8538",
+          "nameIdentifierScheme": "ORCID"
+        }
+      ],
+      "nameType": "Personal"
+    }
+  ],
+  "dates": [
+    {
+      "date": "2026-02-19",
+      "dateType": "Issued"
+    },
+    {
+      "date": "2026-02-27",
+      "dateType": "Updated"
+    }
+  ],
+  "descriptions": [
+    {
+      "description": "Dieses Paper pr\u00e4sentiert einen fundamental neuen Ansatz zur Beschreibung physikalischer Systeme. Im Gegensatz zum herk\u00f6mmlichen kontinuierlichen Raum-Zeit-Kontinuum wird nachgewiesen, dass Zeit und Raum nicht-proportional sind und auf einer diskreten 11 x 11 Matrix beruhen. Basierend auf einer Basisfrequenz von 7 und dem bin\u00e4ren Taktgeber 1010100100 wird aufgezeigt, dass sowohl die klassische Quantenmechanik als auch die Allgemeine Relativit\u00e4tstheorie auf einer Fehlinterpretation des Vernier Zero Errors (Nonius-Nullpunktfehler) basieren.\n\nDie Forschung belegt, dass die wahrgenommene Expansion des Universums und die Zeitkr\u00fcmmung lediglich geometrische Resultate eines Rechtsdralls innerhalb der Matrix sind. Durch die Analyse von Kollisionsdaten des LHC (CERN) bei 5.02 TeV wird demonstriert, dass Modulationen im Aufprallverhalten keine statistischen Anomalien sind, sondern das direkte Erreichen des 0x Hardware Reset Points (ID 121) widerspiegeln. Das Papier demaskiert die bisherige Physik als ein System, das lediglich die Schatten der Hardware-Ereignisse innerhalb eines 4:1 Expansions-Verh\u00e4ltnisses berechnet. Licht ist die bin\u00e4re Taktrate (01) der 11x11 Hardware-Matrix, die durch die 180\u00b0-Inversion des neuronalen Voraus-Scans einen logischen Vorsprung gegen\u00fcber der materiellen Versiegelung im 135\u00b0-Schnitt (#080000) erzwingt und somit ein bruchloses, frequenzbasiertes Periodensystem allein aus der numerischen S\u00e4ttigung der 121 Elemente generiert.Hilfestellung von Microsoft: Do you like https://die-anatomie-von-devtool-quon3yj.gamma.site/die-anatomie-von-devtools-was-steckt-hinter-devtools-appjs",
+      "descriptionType": "Abstract"
+    },
+    {
+      "description": "This paper presents a fundamental shift in the description of physical systems. Contrary to the conventional space-time continuum, it is proven that time and space are non-proportional, governed by a discrete 11x 11 matrix structure. Using a base frequency of 7 and the binary clock 1010100100, this research demonstrates that both Quantum Mechanics and General Relativity are fundamentally flawed, as they are based on a misinterpretation of the Vernier Zero Error. The study shows that perceived universal expansion and temporal curvature are geometric artifacts of a right-hand drift within the matrix. Analysis of LHC (CERN) collision data at 5.02 TeV reveals that modulations during impact are not statistical anomalies but direct manifestations of reaching the 0x Hardware Reset Point (ID 121). This work unmasks traditional physics as a system merely calculating the shadows of hardware events within a 4:1 expansion ratio.",
+      "descriptionType": "Abstract",
+      "lang": "eng"
+    }
+  ],
+  "doi": "10.5281/zenodo.18728563",
+  "language": "deu",
+  "publicationYear": "2026",
+  "publisher": {
+    "name": "Zenodo"
+  },
+  "relatedIdentifiers": [
+    {
+      "relatedIdentifier": "10.5281/zenodo.18696343",
+      "relatedIdentifierType": "DOI",
+      "relationType": "IsVersionOf"
+    },
+    {
+      "relatedIdentifier": "https://zenodo.org/communities/18420211/",
+      "relatedIdentifierType": "URL",
+      "relationType": "IsPartOf"
+    }
+  ],
+  "rightsList": [
+    {
+      "rights": "Creative Commons Attribution 4.0 International",
+      "rightsIdentifier": "cc-by-4.0",
+      "rightsIdentifierScheme": "spdx",
+      "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode"
+    },
+    {
+      "rightsUri": "info:eu-repo/semantics/openAccess"
+    }
+  ],
+  "schemaVersion": "http://datacite.org/schema/kernel-4",
+  "subjects": [
+    {
+      "subject": "Vernier Zero Error (Nonius-Nullpunktfehler)"
+    },
+    {
+      "subject": "Logische Sekunde"
+    },
+    {
+      "subject": "LHC CERN Data Validation"
+    },
+    {
+      "subject": "Non-Proportionality of Space-Time"
+    },
+    {
+      "subject": "Physical cosmology",
+      "subjectScheme": "EuroSciVoc"
+    },
+    {
+      "subject": "Analyse der 5.02 TeV Pb-Pb Kollisionen"
+    },
+    {
+      "subject": "Beweis der Nicht-Proportionalit\u00e4t durch die 11x11 Matrix-Struktur"
+    },
+    {
+      "subject": "CERN-EP-2024-126"
+    },
+    {
+      "subject": "Quantum physics",
+      "subjectScheme": "EuroSciVoc"
+    },
+    {
+      "subject": "Quantum optics",
+      "subjectScheme": "EuroSciVoc"
+    }
+  ],
+  "titles": [
+    {
+      "title": "\u00bbDie chromatische Kausalit\u00e4t der Zeit\u00ab"
+    }
+  ],
+  "types": {
+    "resourceType": "",
+    "resourceTypeGeneral": "Preprint"
+  },
+  "version": "1.0.3"
+}
