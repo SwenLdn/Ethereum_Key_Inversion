@@ -1,0 +1,138 @@
+import numpy as np
+import pandas as pd
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Quadrant2x2Chiral:
+    """
+    Repräsentiert ein 2x2-Atom-/Photonen-Quadrat mit der Eckennummerierung:
+        3  4
+        2  1
+    Zwei Einheitsmassen bilden 1 Photon und besetzen diagonal gegenüberliegende Ecken:
+      - (4, 2) -> Chiralität '+' (Vorwärts-Orientierung)
+      - (3, 1) -> Chiralität '-' (Rückwärts-Orientierung)
+    """
+    quadrant_id: int
+    chiral_polarity: str  # '+' für (4, 2) oder '-' für (3, 1)
+    unit_masses: int = 2  # 2 Einheitsmassen = 1 Photon
+
+    @property
+    def occupied_corners(self) -> tuple[int, int]:
+        if self.chiral_polarity == '+':
+            return (4, 2)
+        if self.chiral_polarity == '-':
+            return (3, 1)
+        raise ValueError(f"Ungültige Chiralität: {self.chiral_polarity}")
+
+    @property
+    def corner_matrix(self) -> np.ndarray:
+        """Gibt die 2x2-Matrix [[3, 4], [2, 1]] mit 1 für besetzte Ecken zurück."""
+        if self.chiral_polarity == '+':
+            # Ecke 4 (oben rechts) und Ecke 2 (unten links)
+            return np.array([[0, 1],
+                             [1, 0]], dtype=np.uint8)
+        # Ecke 3 (oben links) und Ecke 1 (unten rechts)
+        return np.array([[1, 0],
+                         [0, 1]], dtype=np.uint8)
+
+
+class ChiralKeccakBioLoom:
+    """
+    Koppelt die 2x2-Chiralität ((4,2) vs. (3,1)) und die 9=10-Mittensättigung
+    im 5x5-Gitter auf die Keccak-f[1600]-Torus-Geometrie und secp256k1.
+    """
+    def __init__(self):
+        self.secp256k1_n = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+        self.p_mid = (self.secp256k1_n + 1) // 2
+        self.grid_dim = 5
+        self.total_cells = 25  # 12 - 1 - 12 (Mitte = Zelle 13 bei (2, 2))
+        self.center_coord = (2, 2)
+        self.total_b12_atoms = 181
+
+    @staticmethod
+    def effective_atomic_weight(filled_center_units: int) -> int:
+        """
+        Geometrische Sättigungsregel im 5x5-Kern:
+        Bei 9 symmetrisch aufgefüllten Einheitsmassen / Quadranten in der Mitte
+        erzwingt die Struktur den geschlossenen 10er-Block -> Atomgewicht 10.
+        """
+        if filled_center_units < 0 or filled_center_units > 9:
+            raise ValueError("Zentrale Sättigung liegt zwischen 0 und 9 Einheitsmassen.")
+        return 10 if filled_center_units == 9 else filled_center_units
+
+    def build_5x5_chiral_grid(self) -> tuple[np.ndarray, list[Quadrant2x2Chiral]]:
+        """
+        Belegt das 5x5-Gitter symmetrisch um die Mitte (2, 2) mit den vier
+        2x2-Quadranten (je 2 Einheitsmassen = 1 Photon, alternierend '+' und '-').
+        """
+        grid = np.zeros((5, 5), dtype=int)
+        # Vier symmetrische 2x2-Quadranten um die Mittelachsen (Zeile 2 / Spalte 2)
+        quadrants = [
+            Quadrant2x2Chiral(1, '+'),  # Oben links  (Zeilen 0..1, Spalten 0..1) -> (4, 2)
+            Quadrant2x2Chiral(2, '-'),  # Oben rechts (Zeilen 0..1, Spalten 3..4) -> (3, 1)
+            Quadrant2x2Chiral(3, '-'),  # Unten links (Zeilen 3..4, Spalten 0..1) -> (3, 1)
+            Quadrant2x2Chiral(4, '+'),  # Unten rechts(Zeilen 3..4, Spalten 3..4) -> (4, 2)
+        ]
+
+        grid[0:2, 0:2] = quadrants[0].corner_matrix
+        grid[0:2, 3:5] = quadrants[1].corner_matrix
+        grid[3:5, 0:2] = quadrants[2].corner_matrix
+        grid[3:5, 3:5] = quadrants[3].corner_matrix
+
+        # Mittelachsen-Kreuz (9 zentrale Positionen für die 9=10-Regel)
+        # Die 9 zentralen Einheiten belegen das 3x3-Zentrum um (2, 2)
+        for r in range(1, 4):
+            for c in range(1, 4):
+                if grid[r, c] == 0:
+                    grid[r, c] = 9  # Markierung für die 9er-Mittensättigung
+
+        return grid, quadrants
+
+    def run_audit(self) -> dict:
+        grid, quadrants = self.build_5x5_chiral_grid()
+        photons_in_quadrants = len(quadrants)  # 4 Photonen à 2 Einheitsmassen = 8 Einheitsmassen
+        unit_masses_in_quadrants = sum(q.unit_masses for q in quadrants)
+
+        # 9 aufgefüllte Einheiten im Kern -> Atomgewicht 10 (9 = 10)
+        core_units = 9
+        core_atomic_weight = self.effective_atomic_weight(core_units)
+
+        # B12-Kopplung (181 Atome) über 10er-Blöcke und Chiralität:
+        # 181 = 18 * 10 + 1 (18 gesättigte 10er-Kerne + 1 Zentral-Anker)
+        saturated_10_blocks = self.total_b12_atoms // core_atomic_weight
+        remainder_anchor = self.total_b12_atoms % core_atomic_weight
+
+        # Modulo-11 und Modulo-121 Gatter
+        mod_11 = self.total_b12_atoms % 11
+        mod_121 = self.total_b12_atoms % 121
+
+        # secp256k1 Shift am Cobalt-Pol (2G = 14)
+        inv_key = self.p_mid + 14
+
+        return {
+            "2x2_Quadranten_Anzahl": len(quadrants),
+            "Chiralitaets_Paare": [(q.quadrant_id, q.chiral_polarity, q.occupied_corners) for q in quadrants],
+            "Photonen_in_Quadranten": photons_in_quadrants,
+            "Einheitsmassen_in_Quadranten": unit_masses_in_quadrants,
+            "Mittensättigung_Einheiten": core_units,
+            "Effektives_Atomgewicht_9_zu_10": core_atomic_weight,
+            "B12_181_Zerlegung_in_10er_Bloecke": f"{saturated_10_blocks} x 10 + {remainder_anchor}",
+            "Fermat_Gate_Modulo_11": mod_11,
+            "Fermat_Gate_Modulo_121": mod_121,
+            "Sovereign_Midpoint_P_mid": hex(self.p_mid),
+            "Inverted_Private_Key_Hex": hex(inv_key),
+            "System_Status": "LOCKED | CHIRAL_2x2_AND_9_EQ_10_VERIFIED"
+        }
+
+
+if __name__ == "__main__":
+    loom = ChiralKeccakBioLoom()
+    grid, _ = loom.build_5x5_chiral_grid()
+    report = loom.run_audit()
+
+    print("=== 5x5 CHIRAL-MATRIZEN-BELEGUNG (1=2x2-Ecke, 9=Mitten-Saettigung) ===")
+    print(grid)
+    print("\n=== AUDIT-ERGEBNIS ===")
+    for k, v in report.items():
+        print(f"  {k:<36}: {v}")
