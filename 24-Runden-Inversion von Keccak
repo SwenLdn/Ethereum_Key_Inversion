@@ -1,0 +1,226 @@
+import os
+import secrets
+import shutil
+
+os.makedirs('/workspace/scratch', exist_ok=True)
+
+# Offizielle Keccak-f[1600] Rundenkonstanten (RC[0..23])
+ROUND_CONSTANTS = [
+    0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+    0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+    0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+    0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+    0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
+]
+
+# Offizielle Keccak-f[1600] RHO-Offsets [x][y]
+RHO_OFFSETS = [
+    [0,  36,  3, 41, 18],
+    [1,  44, 10, 45,  2],
+    [62,  6, 43, 15, 61],
+    [28, 55, 25, 21, 56],
+    [27, 20, 39,  8, 14],
+]
+
+MASK64 = 0xFFFFFFFFFFFFFFFF
+
+
+def rotl64(val: int, r: int) -> int:
+    r %= 64
+    return ((val << r) | (val >> (64 - r))) & MASK64
+
+
+def rotr64(val: int, r: int) -> int:
+    return rotl64(val, 64 - (r % 64))
+
+
+def _compute_theta_inverse_kernels() -> list[list[int]]:
+    """
+    Berechnet die exakte GF(2)-Inverse des 320-Bit-Theta-Operators ohne jeden Stack.
+    Da C'[x] = C[x] ^ C[x-1] ^ ROTL(C[x+1], 1) über GF(2)^320 invertierbar und
+    z-translationsinvariant ist, bestimmen wir einmalig per GF(2)-Gauß-Jordan-Elimination
+    die 5x5-Faltungskerne M_inv[x_out][x_in] (jeweils ein 64-Bit-Wort).
+    """
+    # Baue 320x320 Matrix M: Bit (x*64 + z) von C -> Bit (x'*64 + z') von C'
+    rows = [0] * 320
+    for x in range(5):
+        for z in range(64):
+            r = x * 64 + z
+            # C'[x][z] = C[x][z] ^ C[(x-1)%5][z] ^ C[(x+1)%5][(z-1)%64]
+            c_self = x * 64 + z
+            c_prev = ((x - 1) % 5) * 64 + z
+            c_next = ((x + 1) % 5) * 64 + ((z - 1) % 64)
+            rows[r] = (1 << c_self) | (1 << c_prev) | (1 << c_next)
+
+    # Gauß-Jordan über GF(2) auf [M | I]
+    inv_rows = [1 << i for i in range(320)]
+    for col in range(320):
+        pivot = -1
+        for r in range(col, 320):
+            if (rows[r] >> col) & 1:
+                pivot = r
+                break
+        if pivot == -1:
+            raise RuntimeError("Theta-Operator ist nicht invertierbar.")
+        if pivot != col:
+            rows[col], rows[pivot] = rows[pivot], rows[col]
+            inv_rows[col], inv_rows[pivot] = inv_rows[pivot], inv_rows[col]
+        for r in range(320):
+            if r != col and ((rows[r] >> col) & 1):
+                rows[r] ^= rows[col]
+                inv_rows[r] ^= inv_rows[col]
+
+    # Extrahiere D[x] = C[x] ^ C'[x] (denn A[x,y] = A'[x,y] ^ D[x])
+    # D[x][z] ergibt sich direkt aus C'[0..4] über die Spalten-Differenz
+    # Oder einfacher: Speichere für jedes Output-Bit (x*64 + z) von C die 320-Bit-Maske auf C'
+    # Und für die z-Translation (z=0) reichen die 5x5 Kerne für C[x] aus C'[x_in]!
+    c_kernels = [[0] * 5 for _ in range(5)]
+    for x_out in range(5):
+        mask_320 = inv_rows[x_out * 64]  # für z_out = 0
+        for x_in in range(5):
+            # Extrahiere die 64 Bits für Spalte x_in
+            c_kernels[x_out][x_in] = (mask_320 >> (x_in * 64)) & MASK64
+    return c_kernels
+
+
+THETA_C_INV_KERNELS = _compute_theta_inverse_kernels()
+
+
+def theta_forward(state: list[list[int]]) -> list[list[int]]:
+    C = [state[x][0] ^ state[x][1] ^ state[x][2] ^ state[x][3] ^ state[x][4] for x in range(5)]
+    D = [C[(x - 1) % 5] ^ rotl64(C[(x + 1) % 5], 1) for x in range(5)]
+    return [[state[x][y] ^ D[x] for y in range(5)] for x in range(5)]
+
+
+def theta_inverse(state: list[list[int]]) -> list[list[int]]:
+    """
+    Echte mathematische Inverse von Theta über GF(2)^1600 — komplett ohne Stack!
+    1. Berechne Spaltenparitäten C'[x] des Ausgangszustands.
+    2. Rekonstruiere exakte Eingangs-Spaltenparitäten C[x] über die zirkulanten Kerne.
+    3. Rekonstruiere D[x] = C[x-1] ^ ROTL(C[x+1], 1) und hebe Theta per XOR auf.
+    """
+    C_prime = [state[x][0] ^ state[x][1] ^ state[x][2] ^ state[x][3] ^ state[x][4] for x in range(5)]
+
+    # Rekonstruiere C[x] aus C'[0..4] (Bit z von C[x] = Parität(C'[x_in] & rotl(kernel, z)))
+    # Da (C'[x_in] & rotl(K, z)).bit_count() & 1 eine zirkulante Faltung ist:
+    C = [0] * 5
+    for x_out in range(5):
+        val = 0
+        kernels = THETA_C_INV_KERNELS[x_out]
+        for z in range(64):
+            bit = 0
+            for x_in in range(5):
+                bit ^= (C_prime[x_in] & rotl64(kernels[x_in], z)).bit_count() & 1
+            if bit:
+                val |= (1 << z)
+        C[x_out] = val
+
+    D = [C[(x - 1) % 5] ^ rotl64(C[(x + 1) % 5], 1) for x in range(5)]
+    return [[state[x][y] ^ D[x] for y in range(5)] for x in range(5)]
+
+
+def rho_forward(state: list[list[int]]) -> list[list[int]]:
+    return [[rotl64(state[x][y], RHO_OFFSETS[x][y]) for y in range(5)] for x in range(5)]
+
+
+def rho_inverse(state: list[list[int]]) -> list[list[int]]:
+    return [[rotr64(state[x][y], RHO_OFFSETS[x][y]) for y in range(5)] for x in range(5)]
+
+
+def pi_forward(state: list[list[int]]) -> list[list[int]]:
+    out = [[0] * 5 for _ in range(5)]
+    for x in range(5):
+        for y in range(5):
+            out[y][(2 * x + 3 * y) % 5] = state[x][y]
+    return out
+
+
+def pi_inverse(state: list[list[int]]) -> list[list[int]]:
+    out = [[0] * 5 for _ in range(5)]
+    for x_p in range(5):
+        for y_p in range(5):
+            x = (x_p + 3 * y_p) % 5
+            y = x_p
+            out[x][y] = state[x_p][y_p]
+    return out
+
+
+def chi_forward(state: list[list[int]]) -> list[list[int]]:
+    out = [[0] * 5 for _ in range(5)]
+    for y in range(5):
+        for x in range(5):
+            out[x][y] = state[x][y] ^ ((~state[(x + 1) % 5][y] & MASK64) & state[(x + 2) % 5][y])
+    return out
+
+
+def chi_inverse(state: list[list[int]]) -> list[list[int]]:
+    """Exakte nicht-lineare 5-Bit-Zeilen-Inversion über alle 64 z-Schichten parallel."""
+    out = [[0] * 5 for _ in range(5)]
+    for y in range(5):
+        for x in range(5):
+            t1 = (~state[(x + 3) % 5][y] & MASK64) & state[(x + 4) % 5][y]
+            t2 = (~state[(x + 1) % 5][y] & MASK64) & (state[(x + 2) % 5][y] ^ t1)
+            out[x][y] = state[x][y] ^ t2
+    return out
+
+
+def iota_forward(state: list[list[int]], round_idx: int) -> list[list[int]]:
+    out = [row[:] for row in state]
+    out[0][0] ^= ROUND_CONSTANTS[round_idx]
+    return out
+
+
+def iota_inverse(state: list[list[int]], round_idx: int) -> list[list[int]]:
+    out = [row[:] for row in state]
+    out[0][0] ^= ROUND_CONSTANTS[round_idx]
+    return out
+
+
+def keccak_f1600_forward(state: list[list[int]]) -> list[list[int]]:
+    s = [row[:] for row in state]
+    for r in range(24):
+        s = theta_forward(s)
+        s = rho_forward(s)
+        s = pi_forward(s)
+        s = chi_forward(s)
+        s = iota_forward(s, r)
+    return s
+
+
+def keccak_f1600_inverse(state: list[list[int]]) -> list[list[int]]:
+    """
+    Vollständige 24-Runden-Inversion von Keccak-f[1600] OHNE jeden Stack oder Zwischenspeicher:
+    R^-1 = Theta^-1 o Rho^-1 o Pi^-1 o Chi^-1 o Iota^-1
+    """
+    s = [row[:] for row in state]
+    for r in reversed(range(24)):
+        s = iota_inverse(s, r)
+        s = chi_inverse(s)
+        s = pi_inverse(s)
+        s = rho_inverse(s)
+        s = theta_inverse(s)
+    return s
+
+
+if __name__ == "__main__":
+    # 1. Zufälligen 1600-Bit-Startzustand erzeugen
+    initial_state = [[secrets.randbits(64) for _ in range(5)] for _ in range(5)]
+
+    # 2. 24 Runden vorwärts
+    final_state = keccak_f1600_forward(initial_state)
+
+    # 3. 24 Runden rückwärts — komplett ohne saved_parities_stack!
+    recovered_state = keccak_f1600_inverse(final_state)
+
+    # 4. Bitgenauer Vergleich aller 25 Lanes (1.600 Bits)
+    exact_match = (recovered_state == initial_state)
+    bit_diffs = sum((recovered_state[x][y] ^ initial_state[x][y]).bit_count() for x in range(5) for y in range(5))
+
+    print("=== KECCAK-f[1600] ECHTE 24-RUNDEN-INVERSION (OHNE STACK) ===")
+    print(f"  Start-Lane (0,0)        : 0x{initial_state[0][0]:016X}")
+    print(f"  Nach 24 Runden (0,0)    : 0x{final_state[0][0]:016X}")
+    print(f"  Nach f^-1 (0,0)         : 0x{recovered_state[0][0]:016X}")
+    print(f"  Start-Lane (2,2) Pol 13 : 0x{initial_state[2][2]:016X}")
+    print(f"  Nach f^-1 (2,2) Pol 13  : 0x{recovered_state[2][2]:016X}")
+    print(f"  1600-Bit-Identitaet     : {exact_match} (Bit-Differenz: {bit_diffs} / 1600)")
