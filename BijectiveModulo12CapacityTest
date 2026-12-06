@@ -1,0 +1,118 @@
+import itertools
+import numpy as np
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ToyGridCoordinate:
+    index_12: int
+    mod_3: int
+    mod_4: int
+
+
+class BijectiveModulo12CapacityTest:
+    """
+    Testet die künstliche Capacity-Maskierung (4 von 12 Zellen verdeckt, 8 als Rate sichtbar)
+    auf dem bijektiven 3x4-Toy-Gitter (kgV(3, 4) = 12).
+    """
+    def __init__(self, rate_size: int = 8, capacity_size: int = 4):
+        assert rate_size + capacity_size == 12
+        self.lcm_mod = 12
+        self.rate_size = rate_size
+        self.capacity_size = capacity_size
+        self.forward_map = {
+            k: ToyGridCoordinate(k, k % 3, k % 4) for k in range(self.lcm_mod)
+        }
+        self.reverse_map = {
+            (coord.mod_3, coord.mod_4): coord.index_12
+            for coord in self.forward_map.values()
+        }
+
+    def _target_index(self, k: int, shift: int = 5) -> int:
+        r, c = k % 3, k % 4
+        new_r = (r + c) % 3
+        new_c = (c + 1) % 4
+        target_k = self.reverse_map[(new_r, new_c)]
+        return (target_k + shift) % self.lcm_mod
+
+    def permute_forward(self, state_vec: list[int], shift: int = 5) -> list[int]:
+        out = [0] * self.lcm_mod
+        for k in range(self.lcm_mod):
+            out[self._target_index(k, shift)] = state_vec[k]
+        return out
+
+    def permute_inverse_partial(self, masked_output: list[int | None], shift: int = 5) -> list[int | None]:
+        """
+        Wendet die exakte Inverse auf einen teilweise maskierten Zustand an:
+        Sichtbare Rate-Zellen wandern deterministisch an ihre exakte Ursprungsposition zurück;
+        verdeckte Capacity-Zellen hinterlassen gezielte Lücken (None).
+        """
+        recovered: list[int | None] = [None] * self.lcm_mod
+        for k in range(self.lcm_mod):
+            t_idx = self._target_index(k, shift)
+            recovered[k] = masked_output[t_idx]
+        return recovered
+
+    def run_masking_audit(self, shift: int = 5) -> dict:
+        original = list(range(self.lcm_mod))
+        full_permuted = self.permute_forward(original, shift=shift)
+
+        # Künstliche Sichtblende: Nur Rate (Indizes 0..7) sichtbar, Capacity (Indizes 8..11) maskiert
+        masked_output: list[int | None] = [
+            full_permuted[i] if i < self.rate_size else None
+            for i in range(self.lcm_mod)
+        ]
+
+        # Rückrechnung nur aus den 8 sichtbaren Rate-Koordinaten
+        partial_recovered = self.permute_inverse_partial(masked_output, shift=shift)
+
+        known_positions = [i for i, v in enumerate(partial_recovered) if v is not None]
+        missing_positions = [i for i, v in enumerate(partial_recovered) if v is None]
+
+        known_values = {v for v in partial_recovered if v is not None}
+        missing_values = sorted(set(original) - known_values)
+
+        # Naiver Suchraum ohne Gitter-Invarianten: 12^4
+        naive_search_space = self.lcm_mod ** len(missing_positions)
+
+        # Constraint-Resolution-Suchraum (nur Permutationen der 4 fehlenden Werte): 4! = 24
+        candidate_permutations = list(itertools.permutations(missing_values))
+
+        # Zusätzliche Gitter-Randbedingung: z. B. mod_3-Kompatibilität (v % 3 == pos % 3)
+        mod3_filtered = [
+            cand for cand in candidate_permutations
+            if all(val % 3 == pos % 3 for pos, val in zip(missing_positions, cand))
+        ]
+
+        # Vollständige CRT-Randbedingung (mod_3 und mod_4, bzw. Ordnungs-Anker)
+        crt_filtered = [
+            cand for cand in candidate_permutations
+            if all(
+                (val % 3 == pos % 3) and (val % 4 == pos % 4)
+                for pos, val in zip(missing_positions, cand)
+            )
+        ]
+
+        return {
+            "Original_12er_Zustand": original,
+            "Voll_Permutiert": full_permuted,
+            "Rate_Sichtbar_8_Zellen": masked_output[:self.rate_size],
+            "Capacity_Maskiert_4_Zellen": full_permuted[self.rate_size:],
+            "Rueckrechnung_aus_Rate": partial_recovered,
+            "Direkt_Rekonstruierte_Positionen": known_positions,
+            "Verdeckte_Ursprungspositionen": missing_positions,
+            "Fehlende_Werte_Menge": missing_values,
+            "Naiver_Suchraum_12_hoch_4": naive_search_space,
+            "Rest_Suchraum_4_Fakultaet": len(candidate_permutations),
+            "Nach_mod3_Constraint": len(mod3_filtered),
+            "Nach_CRT_mod3_mod4_Constraint": len(crt_filtered),
+            "Eindeutige_Rekonstruktion": crt_filtered[0] if len(crt_filtered) == 1 else None,
+        }
+
+
+if __name__ == "__main__":
+    test = BijectiveModulo12CapacityTest(rate_size=8, capacity_size=4)
+    res = test.run_masking_audit(shift=5)
+    print("=== CAPACITY-MASKIERUNGSTEST (8 RATE / 4 CAPACITY) AUF DEM 12er-GITTER ===")
+    for k, v in res.items():
+        print(f"  {k:<35}: {v}")
