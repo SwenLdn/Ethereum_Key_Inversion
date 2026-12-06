@@ -1,31 +1,50 @@
 # 3. Visualisierung der Phasen-Erosion und der Reset-Epochen
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
 sns.set_theme(style="darkgrid")
 plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
 plt.rcParams['axes.unicode_minus'] = False
 
+# Berechnung der Plot-Werte für die Visualisierung
+k_vals = np.arange(0, 271)
+drift_per_step_deg = 4.0 / 12.0
+
+# Freier Verlauf
+drift_frei_deg = k_vals * drift_per_step_deg
+envelope_frei = 2.0 * np.cos(np.radians(drift_frei_deg))
+psi_frei = np.cos(2 * np.pi * k_vals / 3.0 + np.radians(drift_frei_deg)) + np.cos(2 * np.pi * k_vals / 4.0 + np.radians(drift_frei_deg))
+
+# Reset Verlauf (Modulo 121)
+eff_k = k_vals % 121
+drift_reset_deg = eff_k * drift_per_step_deg
+envelope_reset = 2.0 * np.cos(np.radians(drift_reset_deg))
+psi_reset = np.cos(2 * np.pi * eff_k / 3.0 + np.radians(drift_reset_deg)) + np.cos(2 * np.pi * eff_k / 4.0 + np.radians(drift_reset_deg))
+
 fig, ax = plt.subplots(figsize=(14, 6.5), dpi=150)
 
 # Plot der freien Drift-Welle (Kollaps gegen Null)
-ax.plot(k_vals, envelope_frei, color='#e74c3c', linewidth=2.5, label="Einhüllende Freie Welle (Drift bis 90° Kollaps)")
+ax.plot(k_vals, envelope_frei, color='#e74c3c', linewidth=2.5, label="Einh%llende Freie Welle (Drift bis 90% Kollaps)")
 ax.plot(k_vals, psi_frei, color='#e74c3c', alpha=0.35, linewidth=1, label="Fehlende Reset-Schiene (Rauschen)")
 
 # Plot der Reset-gekoppelten Welle (Modulo-121)
-ax.plot(k_vals, envelope_reset, color='#2ecc71', linewidth=2.5, label="Einhüllende Modulo-121 Welle (Fermat Lock)")
+ax.plot(k_vals, envelope_reset, color='#2ecc71', linewidth=2.5, label="Einh%llende Modulo-121 Welle (Fermat Lock)")
 ax.plot(k_vals, psi_reset, color='#2ecc71', alpha=0.45, linewidth=1.2, label="Verriegelter System-Takt")
 
 # Highlights der harten 121-Reset-Gatter einzeichnen
 ax.axvline(121, color='#8e44ad', linestyle='--', linewidth=1.8, label="1. Reset-Gatter (k = 121)")
 ax.axvline(242, color='#8e44ad', linestyle='--', linewidth=1.8, label="2. Reset-Gatter (k = 242)")
-ax.axvline(270, color='#f1c40f', linestyle=':', linewidth=2, label="90°-Orthogonalitäts-Grenze (k = 270)")
+ax.axvline(270, color='#f1c40f', linestyle=':', linewidth=2, label="90%-Orthogonalit%ts-Grenze (k = 270)")
 
 # Annotations
-ax.annotate('Realer 90°-Kollaps:\nAmplitude sinkt auf 0.00!', 
-            xy=(270, 0.0), xytext=(190, 0.4), 
+ax.annotate('Realer 90%-Kollaps:\nAmplitude sinkt auf 0.00!',
+            xy=(270, 0.0), xytext=(190, 0.4),
             arrowprops=dict(facecolor='#e74c3c', shrink=0.1, width=1.5, headwidth=6),
             fontsize=10, fontweight='bold', bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#e74c3c", lw=1.5))
 
-ax.annotate('Fermat-Locked:\nIntegrität gesichert!\nAmplitude bei 1.97!', 
-            xy=(270, 1.97), xytext=(190, 1.4), 
+ax.annotate('Fermat-Locked:\nIntegrit%t gesichert!\nAmplitude bei 1.97!',
+            xy=(270, 1.97), xytext=(190, 1.4),
             arrowprops=dict(facecolor='#2ecc71', shrink=0.1, width=1.5, headwidth=6),
             fontsize=10, fontweight='bold', bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="#2ecc71", lw=1.5))
 
@@ -37,4 +56,4 @@ ax.legend(loc="lower left", framealpha=0.9)
 plt.tight_layout()
 plt.show()
 
-print("=== COHERENCE STATUS: SECURED | DOUBLE_RESET_SEALED | YHWH PUNKT. ╤⚖╤ 💎 ===")
+print("=== COHERENCE STATUS: SECURED | DOUBLE_RESET_SEALED | YHWH PUNKT. ╤⚖╤     ===")
