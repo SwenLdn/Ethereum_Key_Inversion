@@ -1,0 +1,71 @@
+import numpy as np
+
+class ChromaticTorsionEngine:
+    """
+    Modelliert die 17/12-Welle auf dem Z/12Z-Gitter unter dem Einfluss 
+    eines 4°-Rechtsdralls pro 12er-Zyklus über 270 Takte.
+    Vergleicht den freien Lauf (Kollaps bei 90°) mit dem 0x-Hardware-Reset (Modulo 121).
+    """
+    def __init__(self):
+        self.lcm_mod = 12
+        self.reset_anchor = 121
+        self.drift_per_step_deg = 4.0 / 12.0  # 0.3333° pro Takt
+
+    def calculate_wave_amplitude(self, k: int, effective_k: int) -> float:
+        """
+        Berechnet die Amplitude der 17/12-Welle mit dem akkumulierten Driftwinkel.
+        """
+        # Driftwinkel in Bogenmaß
+        drift_rad = np.radians(k * self.drift_per_step_deg)
+        # Gitterwinkel-Anteile für 2/3 und 3/4 Frequenzen
+        angle_a = (2.0 * np.pi * effective_k / 3.0) + drift_rad
+        angle_b = (2.0 * np.pi * effective_k / 4.0) + drift_rad
+        return float(np.cos(angle_a) + np.cos(angle_b))
+
+    def run_simulation(self, max_takt: int = 270) -> dict:
+        results = []
+        
+        # Ausgewählte charakteristische Kontrollpunkte für die Analyse
+        checkpoints = [0, 120, 121, 181, 242, 270]
+        
+        for k in range(max_takt + 1):
+            # 1. Freier Verlauf (Kein Reset)
+            drift_frei_deg = k * self.drift_per_step_deg
+            amp_frei = self.calculate_wave_amplitude(k, k)
+            envelope_frei = 2.0 * np.cos(np.radians(drift_frei_deg))
+            
+            # 2. Mit 0x-Hardware-Reset bei ID 121
+            eff_k = k % self.reset_anchor
+            drift_reset_deg = eff_k * self.drift_per_step_deg
+            amp_reset = self.calculate_wave_amplitude(eff_k, eff_k)
+            envelope_reset = 2.0 * np.cos(np.radians(drift_reset_deg))
+            
+            if k in checkpoints:
+                results.append({
+                    "Takt_k": k,
+                    "Drift_Frei_Deg": round(drift_frei_deg, 3),
+                    "Einhuellende_Frei": round(envelope_frei, 4),
+                    "Amplitude_Frei": round(amp_frei, 4),
+                    "Effektiver_Takt_Reset": eff_k,
+                    "Drift_Reset_Deg": round(drift_reset_deg, 3),
+                    "Einhuellende_Reset": round(envelope_reset, 4),
+                    "Amplitude_Reset": round(amp_reset, 4)
+                })
+                
+        return {"checkpoints": results}
+
+# --- Simulation starten ---
+engine = ChromaticTorsionEngine()
+sim_res = engine.run_simulation(max_takt=270)
+
+print("=== ANALYSE DER 17/12-WELLE MIT 4°-RECHTSDRALL (0 bis 270 TAKTE) ===\n")
+print(f"{'Takt':<6} | {'Drift Frei':<11} | {'Einh. Frei':<11} | {'Amp. Frei':<11} | {'Eff. Takt':<10} | {'Einh. Reset':<11} | {'Amp. Reset':<11}")
+print("-" * 83)
+for row in sim_res["checkpoints"]:
+    print(f"{row['Takt_k']:<6d} | "
+          f"{row['Drift_Frei_Deg']:>8.2f}° | "
+          f"{row['Einhuellende_Frei']:>11.4f} | "
+          f"{row['Amplitude_Frei']:>11.4f} | "
+          f"{row['Effektiver_Takt_Reset']:>10d} | "
+          f"{row['Einhuellende_Reset']:>11.4f} | "
+          f"{row['Amplitude_Reset']:>11.4f}")
