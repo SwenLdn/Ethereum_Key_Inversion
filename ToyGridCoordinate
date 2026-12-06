@@ -1,0 +1,107 @@
+import numpy as np
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ToyGridCoordinate:
+    """
+    Repräsentiert einen Zustand auf dem gemeinsamen 12er-Gitter (kgV(3, 4) = 12)
+    als bijektives Paar (mod 3, mod 4) <-> Index in Z/12Z.
+    """
+    index_12: int
+    mod_3: int
+    mod_4: int
+
+
+class BijectiveModulo12ToyGrid:
+    """
+    Überträgt die Bruchrechnung 2/3 + 3/4 = 17/12 = 1 + 5/12
+    auf ein bijektives 3x4-Gitter (kgV(3, 4) = 12) mit verlustfreier
+    Vorwärts- und Rückwärts-Permutation.
+    """
+    def __init__(self):
+        self.lcm_mod = 12  # kgV(3, 4) = 12
+        self.grid_shape = (3, 4)
+        # Feste bijektive Abbildung Z/12Z -> (Z/3Z x Z/4Z) über CRT: k -> (k mod 3, k mod 4)
+        self.forward_map = {
+            k: ToyGridCoordinate(k, k % 3, k % 4) for k in range(self.lcm_mod)
+        }
+        self.reverse_map = {
+            (coord.mod_3, coord.mod_4): coord.index_12
+            for coord in self.forward_map.values()
+        }
+
+    def fraction_to_grid_steps(self, numerator: int, denominator: int) -> int:
+        """Erweitert einen Bruch verlustfrei auf den gemeinsamen Nenner 12."""
+        if self.lcm_mod % denominator != 0:
+            raise ValueError(f"Nenner {denominator} teilt {self.lcm_mod} nicht.")
+        scale = self.lcm_mod // denominator
+        return numerator * scale
+
+    def permute_forward(self, state_vec: np.ndarray, shift: int = 5) -> np.ndarray:
+        """
+        Bijektive Permutation auf dem 3x4-Torus:
+        1. Zeilen/Spalten-Torsion (analog zu Pi: (r, c) -> ((r + c) % 3, (c + 1) % 4))
+        2. Zyklische Phasenverschiebung um 'shift' auf Z/12Z (mod 12)
+        """
+        flat = np.zeros(self.lcm_mod, dtype=int)
+        for k in range(self.lcm_mod):
+            r, c = k % 3, k % 4
+            new_r = (r + c) % 3
+            new_c = (c + 1) % 4
+            target_k = self.reverse_map[(new_r, new_c)]
+            target_shifted = (target_k + shift) % self.lcm_mod
+            flat[target_shifted] = state_vec[k]
+        return flat
+
+    def permute_inverse(self, permuted_vec: np.ndarray, shift: int = 5) -> np.ndarray:
+        """Exakte Inverse der Permutation auf dem 3x4-Torus."""
+        recovered = np.zeros(self.lcm_mod, dtype=int)
+        for k in range(self.lcm_mod):
+            r, c = k % 3, k % 4
+            new_r = (r + c) % 3
+            new_c = (c + 1) % 4
+            target_k = self.reverse_map[(new_r, new_c)]
+            target_shifted = (target_k + shift) % self.lcm_mod
+            recovered[k] = permuted_vec[target_shifted]
+        return recovered
+
+    def run_fraction_overflow_demo(self) -> dict:
+        # 1. Erweiterung auf kgV(3, 4) = 12
+        steps_a = self.fraction_to_grid_steps(2, 3)  # 2/3 -> 8/12
+        steps_b = self.fraction_to_grid_steps(3, 4)  # 3/4 -> 9/12
+
+        # 2. Addition im gemeinsamen Gitter und Modulo-12-Überlauf
+        total_steps = steps_a + steps_b            # 8 + 9 = 17
+        full_cycles = total_steps // self.lcm_mod  # 1 voller 12er-Umlauf
+        residual_delta = total_steps % self.lcm_mod  # Rest 5 (Sektor-Delta 5)
+
+        # 3. Zustandsvektor auf dem 12er-Gitter initialisieren (Start=0, Schritt A=8, Rest=5)
+        original_state = np.arange(self.lcm_mod)
+        permuted_state = self.permute_forward(original_state, shift=residual_delta)
+        inverted_state = self.permute_inverse(permuted_state, shift=residual_delta)
+
+        is_bijective = bool(np.array_equal(original_state, inverted_state))
+
+        return {
+            "kgV_Nenner": self.lcm_mod,
+            "Erweiterung_2_drittel": f"{steps_a}/12 -> {self.forward_map[steps_a]}",
+            "Erweiterung_3_viertel": f"{steps_b}/12 -> {self.forward_map[steps_b]}",
+            "Summe_Zaehler": total_steps,
+            "Volle_Zyklen_Ueberlauf": full_cycles,
+            "Rest_Sektor_Delta": residual_delta,
+            "Endkoordinate_auf_Gitter": self.forward_map[residual_delta],
+            "Original_Vektor": original_state.tolist(),
+            "Permutierter_Vektor": permuted_state.tolist(),
+            "Invertierter_Vektor": inverted_state.tolist(),
+            "Bijektion_100_Prozent": is_bijective,
+        }
+
+
+if __name__ == "__main__":
+    toy = BijectiveModulo12ToyGrid()
+    res = toy.run_fraction_overflow_demo()
+
+    print("=== BIJEKTIVES MODULO-12-TOY-GITTER (2/3 + 3/4 = 17/12 = 1 + 5/12) ===")
+    for k, v in res.items():
+        print(f"  {k:<28}: {v}")
