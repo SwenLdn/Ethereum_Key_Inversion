@@ -1,0 +1,146 @@
+{
+  "titel": "Vollständige mathematische Umkehrung einer Keccak-f[1600]-Runde (Theta^-1, Rho^-1, Pi^-1, Chi^-1, Iota^-1)",
+  "version": "2.0",
+  "kernprinzip": "Alle fünf Runden-Transformationen von Keccak-f[1600] (Theta, Rho, Pi, Chi, Iota) sind auf dem vollständigen 5x5x64-Torus (1.600 Bits) vollständig bijektiv und exakt umkehrbar. Die Einweg-Charakteristik eines Keccak-Hashes entsteht ausschließlich durch die Capacity-Sichtblende (Verwerfen eines Zustandsteils bei der Ausgabe), nicht durch die interne Mathematik selbst.",
+  "runden_umkehr_reihenfolge": "R^-1 = Theta^-1 o Rho^-1 o Pi^-1 o Chi^-1 o Iota^-1",
+  "transformationen": [
+    {
+      "symbol": "iota^-1",
+      "name": "Die Rundenkonstanten-Entkopplung (Symmetriebruch aufheben)",
+      "vorwaerts_formel": "A'[0][0] = A[0][0] XOR RC[i_r]",
+      "umkehr_formel": "A[0][0] = A'[0][0] XOR RC[i_r]",
+      "erklaerung": "Iota bricht die Translationssymmetrie, indem auf die zentrale bzw. Ursprungs-Lane (0, 0) die 64-Bit-Rundenkonstante RC[i_r] per XOR addiert wird. Da XOR selbstinvers ist, hebt ein erneutes XOR mit demselben RC[i_r] den Schritt bitgenau auf.",
+      "rechenbeispiel": {
+        "runde_i_r": 0,
+        "lane_koordinate": [
+          0,
+          0
+        ],
+        "rundenkonstante_RC_0_hex": "0x0000000000000001",
+        "eingang_A_0_0_hex": "0x0123456789ABCDEF",
+        "nach_iota_vorwaerts_hex": "0x0123456789ABCDEE",
+        "nach_iota_inv_hex": "0x0123456789ABCDEF",
+        "verifikation_exakt": true
+      }
+    },
+    {
+      "symbol": "chi^-1",
+      "name": "Die nicht-lineare 5-Bit-Zeilen-Inversion",
+      "vorwaerts_formel": "B[x] = A[x] XOR ((NOT A[(x+1) mod 5]) AND A[(x+2) mod 5])",
+      "umkehr_formel": "A[x] = B[x] XOR ((NOT B[(x+1) mod 5]) AND (B[(x+2) mod 5] XOR ((NOT B[(x+3) mod 5]) AND B[(x+4) mod 5])))",
+      "erklaerung": "Chi ist der einzige nicht-lineare Schritt in Keccak und operiert unabhängig auf jeder 5-Bit-Zeile. Weil 5 eine ungerade Breite ist, bildet Chi alle 2^5 = 32 möglichen 5-Bit-Muster bijektiv aufeinander ab und lässt sich durch Rücksubstitution der Nachbarbits exakt invertieren.",
+      "rechenbeispiel": {
+        "zeilenbreite_bits": 5,
+        "alle_32_zustaende_verifiziert": true,
+        "eingangs_zeile_A": [
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "nach_chi_vorwaerts_B": [
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "nach_chi_inv_wiederhergestellt": [
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "verifikation_exakt": true
+      }
+    },
+    {
+      "symbol": "pi^-1",
+      "name": "Die geometrische Repositionierung",
+      "vorwaerts_formel": "(x', y') = (y, (2*x + 3*y) mod 5)",
+      "umkehr_formel": "(x, y) = ((x' + 3*y') mod 5, x')",
+      "herleitung_kurz": "Aus y = x' folgt y' = (2*x + 3*x') mod 5, also 2*x = (y' - 3*x') mod 5. Multiplikation mit dem Inversen von 2 modulo 5 (3, da 3*2 = 6 = 1 mod 5) ergibt x = 3*(y' - 3*x') mod 5 = (x' + 3*y') mod 5.",
+      "rechenbeispiel": {
+        "start_koordinate": {
+          "x": 1,
+          "y": 3
+        },
+        "vorwaerts_schritt": {
+          "x_neu": "y = 3",
+          "y_neu": "(2*1 + 3*3) mod 5 = 11 mod 5 = 1",
+          "ergebnis": {
+            "x'": 3,
+            "y'": 1
+          }
+        },
+        "rueckwaerts_schritt": {
+          "x_alt": "(3 + 3*1) mod 5 = 6 mod 5 = 1",
+          "y_alt": "x' = 3",
+          "wiederhergestellt": {
+            "x": 1,
+            "y": 3
+          },
+          "verifikation_exakt": true
+        },
+        "hinweis_zentrum_2_2": {
+          "start": [
+            2,
+            2
+          ],
+          "nach_pi": [
+            2,
+            0
+          ],
+          "nach_pi_inv": [
+            2,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "symbol": "rho^-1",
+      "name": "Die Phasen-Rückdrehung",
+      "vorwaerts_formel": "A'[x][y] = ROTL_64(A[x][y], offset[x][y])",
+      "umkehr_formel": "A[x][y] = ROTR_64(A'[x][y], offset[x][y]) = ROTL_64(A'[x][y], 64 - offset[x][y])",
+      "erklaerung": "Da die z-Achsen der 25 Lanes um feste Offsets modulo 64 zyklisch rotiert werden, geht kein Bit verloren. Die Inversion erfolgt exakt durch eine entgegengesetzte Rotation um -offset[x][y] (mod 64).",
+      "rechenbeispiel": {
+        "lane_koordinate": [
+          2,
+          2
+        ],
+        "offset_mod_64": 43,
+        "rueck_offset": 21,
+        "eingangswert_hex": "0x0123456789ABCDEF",
+        "nach_rho_vorwaerts_hex": "0x5E6F78091A2B3C4D",
+        "nach_rho_inv_hex": "0x0123456789ABCDEF",
+        "verifikation_exakt": true
+      }
+    },
+    {
+      "symbol": "theta^-1",
+      "name": "Die Paritäts-Dekonstruktion",
+      "vorwaerts_formel": {
+        "spaltenparitaet": "C[x] = A[x][0] XOR A[x][1] XOR A[x][2] XOR A[x][3] XOR A[x][4]",
+        "diffusions_maske": "D[x] = C[(x - 1) mod 5] XOR ROTL_64(C[(x + 1) mod 5], 1)",
+        "zustandsupdate": "A'[x][y] = A[x][y] XOR D[x]"
+      },
+      "umkehr_formel": "A[x][y] = A'[x][y] XOR D[x] (wegen A XOR B XOR B = A)",
+      "erklaerung": "XOR ist seine eigene Inverse. Sobald die Paritätsschicht D[x] vorliegt (oder über die lineare Gesamtmatrix Theta^-1 auf GF(2)^1600 berechnet wird), hebt ein erneutes XOR mit D[x] die Diffusion bitgenau auf.",
+      "rechenbeispiel": {
+        "spalte_x": 2,
+        "zeile_y": 2,
+        "eingang_A_2_2_hex": "0x0123456789ABCDEF",
+        "nachbarparitaet_C_1_hex": "0x1111222233334444",
+        "nachbarparitaet_C_3_hex": "0x0000FFFF0000FFFF",
+        "rotl1_C_3_hex": "0x0001FFFE0001FFFE",
+        "diffusions_maske_D_2_hex": "0x1110DDDC3332BBBA",
+        "nach_theta_A_prime_hex": "0x103398BBBA997655",
+        "rueckrechnung_A_prime_xor_D_2_hex": "0x0123456789ABCDEF",
+        "verifikation_exakt": true
+      }
+    }
+  ]
+}
