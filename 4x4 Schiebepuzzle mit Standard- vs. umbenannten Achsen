@@ -1,0 +1,206 @@
+import os
+import sys
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# ==============================================================================
+# 1. TEIL A: 4x4 Schiebepuzzle mit Standard- vs. umbenannten Achsen (2, 4, 7, 6)
+# ==============================================================================
+standard_axes = [1, 2, 3, 4]
+renamed_axes = [2, 4, 7, 6]
+
+grid = np.array([
+    [1,  2,  3,  4],
+    [5,  6,  7,  8],
+    [9,  10, 11, 12],
+    [13, 14, 15, 0],
+])
+
+def find_blank(g):
+    r, c = np.where(g == 0)
+    return int(r[0]), int(c[0])
+
+def move_tile(g, direction):
+    """Bewegt eine Nachbarkachel orthogonal in das Leerfeld."""
+    r, c = find_blank(g)
+    dr, dc = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}[direction]
+    nr, nc = r + dr, c + dc
+    if not (0 <= nr < 4 and 0 <= nc < 4):
+        raise ValueError("Ungültiger Zug außerhalb des 4x4-Rasters.")
+    tile_val = int(g[nr, nc])
+    new_g = g.copy()
+    new_g[r, c], new_g[nr, nc] = new_g[nr, nc], new_g[r, c]
+    return new_g, tile_val, (nr, nc), (r, c)
+
+moves = ["up", "left", "up", "right"]
+puzzle_trace = []
+curr = grid.copy()
+for step, d in enumerate(moves, start=1):
+    curr, tile, src, dst = move_tile(curr, d)
+    puzzle_trace.append({
+        "Zug": step,
+        "Richtung": d,
+        "Kachel": tile,
+        "Standard_Vorher_(x,y)": f"({standard_axes[src[1]]}, {standard_axes[src[0]]})",
+        "Standard_Nachher_(x,y)": f"({standard_axes[dst[1]]}, {standard_axes[dst[0]]})",
+        "Umbenannt_Vorher_(x,y)": f"({renamed_axes[src[1]]}, {renamed_axes[src[0]]})",
+        "Umbenannt_Nachher_(x,y)": f"({renamed_axes[dst[1]]}, {renamed_axes[dst[0]]})",
+    })
+
+df_puzzle_trace = pd.DataFrame(puzzle_trace)
+
+# ==============================================================================
+# 2. TEIL B: Diskrete Elliptische Kurve y^2 = x^3 + 7 mod 17 (a=0, b=7, p=17)
+# ==============================================================================
+P = 17
+A_COEFF = 0
+B_COEFF = 7
+
+def mod_inv(a, p=P):
+    return pow(a % p, p - 2, p)
+
+def on_curve(pt):
+    if pt is None:
+        return True
+    x, y = pt
+    return (y * y - (x**3 + A_COEFF * x + B_COEFF)) % P == 0
+
+def ec_add(p1, p2):
+    if p1 is None: 
+        return p2
+    if p2 is None: 
+        return p1
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % P == 0:
+        return None
+    if p1 == p2:
+        lam = (3 * x1 * x1 + A_COEFF) * mod_inv(2 * y1) % P
+    else:
+        lam = (y2 - y1) * mod_inv(x2 - x1) % P
+    x3 = (lam * lam - x1 - x2) % P
+    y3 = (lam * (x1 - x3) - y1) % P
+    return (x3, y3)
+
+valid_points = [(x, y) for x in range(P) for y in range(P) if on_curve((x, y))]
+
+G = (15, 13)
+assert on_curve(G)
+
+orbit = []
+pt = G
+k = 1
+while pt is not None:
+    orbit.append((k, pt[0], pt[1], pt[1] % 2))
+    pt = ec_add(pt, G)
+    k += 1
+
+n_order = len(orbit) + 1
+p_mid = n_order // 2
+
+df_orbit = pd.DataFrame(orbit, columns=["k", "x", "y", "y_paritaet"])
+df_orbit["spiegel_k"] = n_order - df_orbit["k"]
+df_orbit["pol_rel"] = df_orbit["k"] - p_mid
+
+print("=== TEIL A: 4x4-SCHIEBEPUZZLE MIT UMBENANNTEN ACHSEN (2, 4, 7, 6) ===")
+print(df_puzzle_trace.to_string(index=False))
+print(f"\n=== TEIL B: 17x17-GITTER (y^2 = x^3 + 7 mod {P}), G={G}, Gruppenordnung n={n_order}, P_mid={p_mid} ===")
+print(f"Gültige Gitterpunkte auf 17x17: {len(valid_points)} von {P*P} Feldern")
+print(df_orbit.to_string(index=False))
+
+# ==============================================================================
+# 3. VISUALISIERUNG: 2-Panel-Vergleich (4x4 Relabeling vs. 17x17 ECC-Orbit)
+# ==============================================================================
+plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6.2))
+
+# Farben definieren
+color_arrow = "#E69F00"
+color_point_before = "#0072B2"
+color_point_after = "#D55E00"
+color_pol = "#009E73"
+
+# --- Panel 1: 4x4 Schiebepuzzle mit umbenannten Achsen [2, 4, 7, 6] ---
+ax1.set_xlim(-0.5, 3.5)
+ax1.set_ylim(3.5, -0.5)
+ax1.set_xticks(range(4))
+ax1.set_yticks(range(4))
+ax1.set_xticklabels([f"X={v}" for v in renamed_axes], fontweight="bold")
+ax1.set_yticklabels([f"Y={v}" for v in renamed_axes], fontweight="bold")
+ax1.xaxis.tick_top()
+
+blank_path = [(3, 3), (3, 2), (2, 2), (2, 1), (3, 1)]
+path_set = set(blank_path)
+
+for r in range(4):
+    for c in range(4):
+        val = int(grid[r, c])
+        is_blank = (val == 0)
+        facecolor = "#E0E0E0" if is_blank else "#f7f9fb"
+        rect = plt.Rectangle((c - 0.46, r - 0.46), 0.92, 0.92,
+                             facecolor=facecolor, edgecolor="#333333", linewidth=1.2)
+        ax1.add_patch(rect)
+        if is_blank:
+            ax1.text(c, r, "0\n(Lücke)", ha="center", va="center",
+                     fontsize=8.5, fontweight="bold", color="#CC0000")
+        elif (c, r) in path_set:
+            ax1.text(c, r, str(val), ha="center", va="center",
+                     fontsize=10.5, fontweight="bold", color="#555555")
+        else:
+            ax1.text(c, r, str(val), ha="center", va="center",
+                     fontsize=12, fontweight="bold", color="#111111")
+
+for i in range(len(blank_path) - 1):
+    x0, y0 = blank_path[i]
+    x1, y1 = blank_path[i + 1]
+    ax1.annotate("", xy=(x1, y1), xytext=(x0, y0),
+                 arrowprops=dict(arrowstyle="->", color=color_arrow, lw=2.3, shrinkA=8, shrinkB=8))
+ax1.scatter([p[0] for p in blank_path], [p[1] for p in blank_path],
+            color=color_arrow, s=48, zorder=5)
+ax1.set_title("A) 4×4-Schiebepuzzle: Umbenannte Achsen (2, 4, 7, 6)", loc="left",
+              fontsize=11.5, fontweight="bold", pad=14)
+ax1.set_xlabel("Jeder Zug verschiebt ein gekoppeltes Koordinatenpaar (x, y)", fontsize=9.5, labelpad=8)
+for spine in ax1.spines.values():
+    spine.set_visible(False)
+ax1.grid(False)
+
+# --- Panel 2: 17x17 Gitter y^2 = x^3 + 7 mod 17 (Skalarmultiplikation k*G) ---
+first_half = df_orbit[df_orbit["k"] < p_mid]
+second_half = df_orbit[df_orbit["k"] > p_mid]
+mid_row = df_orbit[df_orbit["k"] == p_mid]
+
+for i in range(5):
+    x0, y0 = df_orbit.loc[i, "x"], df_orbit.loc[i, "y"]
+    x1, y1 = df_orbit.loc[i + 1, "x"], df_orbit.loc[i + 1, "y"]
+    ax2.annotate("", xy=(x1, y1), xytext=(x0, y0),
+                 arrowprops=dict(arrowstyle="->", color=color_arrow, lw=1.6, alpha=0.8, shrinkA=5, shrinkB=5))
+
+# Vertikale Spiegelung am Pol exemplarisch für X=15 (1G <-> 17G) und X=6 (5G <-> 13G)
+ax2.plot([15, 15], [4, 13], linestyle="--", color="#888888", lw=1.1, zorder=2)
+ax2.plot([6, 6], [6, 11], linestyle="--", color="#888888", lw=1.1, zorder=2)
+
+ax2.scatter(first_half["x"], first_half["y"], color=color_point_before, s=85, zorder=4, label=f"k = 1..{p_mid-1} (vor Pol)")
+ax2.scatter(second_half["x"], second_half["y"], color=color_point_after, s=85, zorder=4, marker="s", label=f"k = {p_mid+1}..{n_order-1} (Y-Spiegel)")
+ax2.scatter(mid_row["x"], mid_row["y"], color=color_pol, s=120, zorder=5, marker="D", label=f"Pol P_mid (k = {p_mid})")
+
+for _, row in df_orbit.iterrows():
+    k_val = int(row["k"])
+    if k_val in [1, 2, 3, 4, 5, 6, 9, 13, 17]:
+        lbl = f"{k_val}G"
+        ax2.annotate(lbl, (row["x"], row["y"]), xytext=(5, 4), textcoords="offset points",
+                     fontsize=8.5, fontweight="bold")
+
+ax2.set_xlim(-0.8, 16.8)
+ax2.set_ylim(-0.8, 16.8)
+ax2.set_xticks(range(0, 17, 2))
+ax2.set_yticks(range(0, 17, 2))
+ax2.set_xlabel("X-Koordinate mod 17", fontsize=10)
+ax2.set_ylabel("Y-Koordinate mod 17", fontsize=10)
+ax2.set_title(f"B) y² ≡ x³ + 7 (mod 17): Skalarmultiplikation G = (15, 13)", loc="left",
+              fontsize=11.5, fontweight="bold", pad=14)
+ax2.legend(loc="upper left", frameon=True, facecolor="white", fontsize=8.5)
+
+plt.suptitle("Achsen-Umetikettierung verbindet 4×4-Schiebepuzzle und ECC auf dem 17×17-Gitter\nGekoppelte (x, y)-Sprünge bei 4 Zügen im Raster vs. 17 diskrete Orbit-Zustände (n = 18, P_mid = 9)", fontsize=12, fontweight="bold", y=1.02)
+plt.tight_layout()
+plt.show()
