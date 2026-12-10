@@ -1,0 +1,113 @@
+import numpy as np
+import pandas as pd
+from dataclasses import dataclass, field
+from typing import List, Dict, Tuple, Optional
+
+@dataclass(frozen=True)
+class ECCGitterPunkt:
+    k_index: int
+    x_coord: int
+    y_coord: int
+    y_paritaet: int
+
+@dataclass
+class PermutatedPhaseState:
+    ecc_x: int
+    ecc_y: int
+    y_paritaet: int
+    sortierte_spalte_x: int
+    linear_index_k: int
+    pol_seite: str
+
+class EllipticLoom17Engine:
+    """
+    Formalisiert die 17x17-Gitter-Kopplung und berechnet das bijektive
+    Permutations-Mapping zurück zur linearen Delta_k = +1 Schiebepuzzle-Symmetrie.
+    """
+    def __init__(self, p_mod: int = 17, a_coeff: int = 0, b_coeff: int = 7):
+        self.p = p_mod
+        self.a = a_coeff
+        self.b = b_coeff
+        self.generator = (15, 13) # Basispunkt G
+
+    def _mod_inv(self, val: int) -> int:
+        return pow(val % self.p, self.p - 2, self.p)
+
+    def add_points(self, p1: Optional[Tuple[int, int]], p2: Optional[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+        if p1 is None: return p2
+        if p2 is None: return p1
+        x1, y1 = p1
+        x2, y2 = p2
+        if x1 == x2 and (y1 + y2) % self.p == 0:
+            return None
+        if p1 == p2:
+            num = (3 * x1 * x1 + self.a) % self.p
+            den = (2 * y1) % self.p
+        else: 
+            num = (y2 - y1) % self.p
+            den = (x2 - x1) % self.p
+        lam = (num * self._mod_inv(den)) % self.p
+        x3 = (lam * lam - x1 - x2) % self.p
+        y3 = (lam * (x1 - x3) - y1) % self.p
+        return (x3, y3)
+
+    def generate_full_orbit(self) -> List[ECCGitterPunkt]:
+        orbit = []
+        pt = self.generator
+        k = 1
+        while pt is not None:
+            orbit.append(ECCGitterPunkt(
+                k_index=k,
+                x_coord=pt[0],
+                y_coord=pt[1],
+                y_paritaet=pt[1] % 2
+            ))
+            pt = self.add_points(pt, self.generator)
+            k += 1
+        return orbit
+
+    def build_inversion_model(self) -> Tuple[pd.DataFrame, dict]:
+        orbit = self.generate_full_orbit()
+        n_order = len(orbit) + 1 # 18 (inkl. O)
+        p_mid = n_order // 2     # 9
+
+        # 1. X-Achsen-Ent-Etikettierung: Sortiere X-Werte nach erstem Auftreten (k = 1..9)
+        df_raw = pd.DataFrame([pt.__dict__ for pt in orbit])
+        x_order = df_raw[df_raw["k_index"] <= p_mid].sort_values("k_index")["x_coord"].tolist()
+        x_to_col_mapping = {x_val: idx + 1 for idx, x_val in enumerate(x_order)}
+
+        # 2. Vektor-Inversions-Mapping
+        mapped_records = []
+        for pt in orbit:
+            col_x = x_to_col_mapping[pt.x_coord]
+            
+            if pt.k_index < p_mid:
+                seite = "Vor Pol (+1)"
+            elif pt.k_index == p_mid:
+                seite = "Pol (P_mid)"
+            else:
+                seite = "Spiegel (-1)"
+
+            mapped_records.append(PermutatedPhaseState(
+                ecc_x=pt.x_coord,
+                ecc_y=pt.y_coord,
+                y_paritaet=pt.y_paritaet,
+                sortierte_spalte_x=col_x,
+                linear_index_k=pt.k_index,
+                pol_seite=seite
+            ))
+
+        df_mapped = pd.DataFrame([r.__dict__ for r in mapped_records])
+        return df_mapped, x_to_col_mapping
+
+# --- Ausführung und Verifikation ---
+loom_17 = EllipticLoom17Engine()
+df_inverted_gitter, x_mapping = loom_17.build_inversion_model()
+
+# Verifikation der ununterbrochenen Schiebefolge
+reconstructed_sequence = df_inverted_gitter["linear_index_k"].tolist()
+assert reconstructed_sequence == list(range(1, 18)), "Integritäts-Verletzung: Schiebefolge gebrochen!"
+
+print("=== REKONSILIIERTER 17x17 COGNITIVE INVERSIONS-REPORT ===")
+display(df_inverted_gitter.set_index("linear_index_k"))
+print("\nSicherheits-Status: LOCKED 💎 | 17x17_INVERSION_COHERENT")
