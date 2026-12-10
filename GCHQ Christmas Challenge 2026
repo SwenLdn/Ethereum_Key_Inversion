@@ -1,0 +1,48 @@
+{
+  "challenge": "GCHQ Christmas Challenge 2026",
+  "source_url": "https://news.sky.com/story/gchqs-christmas-challenge-solve-the-puzzles-set-by-its-secret-codebreakers-13622070",
+  "puzzles": [
+    {
+      "puzzle_number": 1,
+      "type": "Number sequence and letter-arrow cipher",
+      "solution": "FOUR",
+      "approach": "The sequence 3, ?, 9, 12, ?, ?, ?, 24 follows multiples of 3, giving missing numbers 6, 15, 18, 21. Mapping these via A=1..Z=26 produces F (6), O (15), R (18), U (21), and following the arrow order (2nd -> 5th -> 7th -> 6th) spells FOUR."
+    },
+    {
+      "puzzle_number": 2,
+      "type": "Transformed Christmas carol lyrics",
+      "solution": "2, 5, 6 (AT RIGHT ANGLES)",
+      "approach": "Each carol line applies a word-level rule: line 1 keeps only the last two letters of each word ('what' -> AT, 2 letters); line 2 drops the first letter of each word ('bright' -> RIGHT, 5 letters); line 3 swaps two adjacent letters ('angels' -> ANGLES, 6 letters)."
+    },
+    {
+      "puzzle_number": 3,
+      "type": "Interleaved number sequence",
+      "solution": 1732,
+      "approach": "Each entry in 31, 52, 74, 118, 1316, ?, 1964, 23128, 29256, 31512 concatenates two parallel sequences: consecutive primes starting at 3 (3, 5, 7, 11, 13, 17, ...) on the left, and powers of 2 starting at 1 (1, 2, 4, 8, 16, 32, ...) on the right."
+    },
+    {
+      "puzzle_number": 4,
+      "type": "Arithmetic card deduction",
+      "solution": 40,
+      "approach": "Cards 1 to 10 sum to 55. Removing two cards a and b with b - a = 3 leaves 52 - 2a, which must be divisible by 7. The only valid pair in 1..10 is a = 5 and b = 8 (remaining sum 42 = 6 x 7), giving a product of 5 x 8 = 40."
+    },
+    {
+      "puzzle_number": 5,
+      "type": "7x7 grid closed-loop path",
+      "solution": "(4, 3)",
+      "approach": "With Colin at (4, 2) excluded on a 7x7 grid (x=1..7 left-to-right, y=1..7 bottom-to-top), the four corner turns and row/column turn counts uniquely determine a single 48-step closed loop. Stepping halfway (24 moves) from the train at (6, 7) reaches (4, 3)."
+    },
+    {
+      "puzzle_number": 6,
+      "type": "Homophone symbol-to-alphabet mapping",
+      "solution": 25,
+      "approach": "Each icon is an English letter homophone mapped to its A=1..Z=26 position: Bee ('B' = 2), Eye ('I' = 9), Queue ('Q' = 17), and Tea ('T' = 20). 'Why' is a homophone for Y, the 25th letter of the alphabet."
+    },
+    {
+      "puzzle_number": 7,
+      "type": "5x5 Polybius square cipher",
+      "solution": "14 42 41",
+      "approach": "Using a 5x5 Polybius square (I/J combined) keyed with HARDEST, the pairs decode to 'BUCKINGHAM PALACE, THE HOME OF SIX MONARCHS FROM QUEEN VICTORIA TO QUEEN ELIZABETH THE SECOND, IS IN THE CITY OF WESTMINSTER, IN LON...'. Completing 'LONDON' requires D (14), O (42), and N (41)."
+    }
+  ]
+}
