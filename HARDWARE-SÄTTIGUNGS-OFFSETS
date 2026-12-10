@@ -1,0 +1,240 @@
+import os
+import sys
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import numpy as np
+import pandas as pd
+
+os.makedirs("/workspace/scratch", exist_ok=True)
+
+# ==============================================================================
+# 1. HARDWARE-SÄTTIGUNGS-OFFSETS (256 -> 64 BIT USABLE RAIL)
+# ==============================================================================
+TOTAL_BITS = 256
+
+# Definierte Standardfarben als Ersatz für das proprietäre C-Modul
+COLOR_MUTE2 = "#888888"
+COLOR_MUTE = "#B0B0B0"
+COLOR_OKABE_ITO = "#0072B2"
+COLOR_WARNING = "#E69F00"
+COLOR_NEGATIVE = "#D55E00"
+COLOR_POSITIVE = "#009E73"
+COLOR_INK = "#111111"
+
+OFFSETS = [
+    ("Header (2G = 2x7)", 14, COLOR_MUTE2),
+    ("Barrel-Shift (Friction)", 118, COLOR_MUTE),
+    ("Usable Rail (8x8-Gitter)", 64, COLOR_OKABE_ITO),
+    ("Turn / Überlauf (4x7)", 28, COLOR_WARNING),
+    ("Word-Alignment", 32, COLOR_MUTE2),
+]
+
+usable_rail_bits = TOTAL_BITS - 14 - 118 - 28 - 32
+assert usable_rail_bits == 64, "UsableRail muss exakt 64 Bit betragen!"
+
+# ==============================================================================
+# 2. DISKRETES 17x17-GITTER & RÜCKSORTIER-FUNKTION (AUS V2)
+# ==============================================================================
+P = 17
+G = (15, 13)
+
+def mod_inv(a, p=P):
+    return pow(a % p, p - 2, p)
+
+def ec_add(p1, p2):
+    if p1 is None:
+        return p2
+    if p2 is None:
+        return p1
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % P == 0:
+        return None
+    if p1 == p2:
+        lam = (3 * x1 * x1) * mod_inv(2 * y1) % P
+    else:
+        lam = (y2 - y1) * mod_inv(x2 - x1) % P
+    x3 = (lam * lam - x1 - x2) % P
+    y3 = (lam * (x1 - x3) - y1) % P
+    return (x3, y3)
+
+orbit = []
+pt = G
+k = 1
+while pt is not None:
+    orbit.append((k, pt[0], pt[1], pt[1] % 2))
+    pt = ec_add(pt, G)
+    k += 1
+
+n_order = len(orbit) + 1  # 18
+p_mid = n_order // 2      # 9
+df_orbit = pd.DataFrame(orbit, columns=["k", "x", "y", "y_paritaet"])
+
+x_order = df_orbit[df_orbit["k"] <= p_mid].sort_values("k")["x"].tolist()
+x_to_col = {x_val: idx + 1 for idx, x_val in enumerate(x_order)}
+
+# ==============================================================================
+# 3. VERKNÜPFUNG MIT DEN 64-BIT-SÄTTIGUNGS-OFFSETS (BARREL-SHIFT & NONIUS)
+# ==============================================================================
+N_SECP = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+P_MID_SECP = (N_SECP + 1) // 2
+
+PUB_X_256 = 0x0A552964F08825AD067C787B805CA0F68F767350644F9BCD7D2337FE0C022C9C
+PUB_ADDR_160 = 0x43CF74FBDF51EC23785B438FEF1BF3D012BF7340
+
+def extract_64bit_usable_rail(val_256: int) -> dict:
+    """
+    Wendet die Sättigungs-Offsets (14, 118, 28, 32) auf eine 256-Bit-Koordinate an
+    und extrahiert das 64-Bit-UsableRail-Fenster (Bits 60..123 nach 118-Bit-Barrel-Shift).
+    """
+    mask_256 = (1 << 256) - 1
+    barrel_256 = ((val_256 << 118) & mask_256) | (val_256 >> (256 - 118))
+    usable_64 = (barrel_256 >> (28 + 32)) & ((1 << 64) - 1)
+    row_8x8 = (usable_64 >> 3) & 0x7
+    col_8x8 = usable_64 & 0x7
+    return {
+        "barrel_256_hex": hex(barrel_256),
+        "usable_64": usable_64,
+        "usable_64_hex": hex(usable_64),
+        "grid_8x8_pos": (col_8x8, row_8x8),
+        "mod_91": val_256 % 91,
+        "mod_13": val_256 % 13,
+    }
+
+rail_info = extract_64bit_usable_rail(PUB_X_256)
+
+coupled_rows = []
+for _, r in df_orbit.iterrows():
+    kv = int(r["k"])
+    col_s = x_to_col[int(r["x"])]
+    raw_bit_pos = 14 + (kv - 1) * 7
+    sat_bit_pos = raw_bit_pos % 64
+    overflow_flag = raw_bit_pos >= 64
+    v_signal = 27 if kv <= p_mid else 28
+    delta_pol = +1 if kv < p_mid else (0 if kv == p_mid else -1)
+    coupled_rows.append({
+        "k": kv,
+        "ECC_x": int(r["x"]),
+        "ECC_y": int(r["y"]),
+        "Sort_Spalte": col_s,
+        "Roh_Bit_Pos": raw_bit_pos,
+        "Sättigungs_Pos_mod64": sat_bit_pos,
+        "Überlauf_Reset": overflow_flag,
+        "v_Signal": v_signal,
+        "Pol_Delta": delta_pol,
+    })
+
+df_coupled = pd.DataFrame(coupled_rows)
+
+print("=== 1. EXTRAKTION DER 64-BIT-USABLE-RAIL (256 - 14 - 118 - 28 - 32 = 64 BIT) ===")
+print(f"256-Bit Public X : {hex(PUB_X_256)}")
+print(f"160-Bit Adresse  : {hex(PUB_ADDR_160)}")
+print(f"UsableRail (64b) : {rail_info["usable_64_hex"]} (8x8-Raster-Slot: {rail_info["grid_8x8_pos"]})")
+print(f"91er-Phasengatter: PubX mod 91 = {rail_info["mod_91"]}, Addr mod 91 = {PUB_ADDR_160 % 91}")
+print(f"P_mid (secp256k1): {hex(P_MID_SECP)}")
+
+print("\n=== 2. RÜCKSORTIERTER 17x17-ORBIT GEKOPPELT AN 64-BIT-SÄTTIGUNG & 7er-TAKT ===")
+print(df_coupled.to_string(index=False))
+
+# ==============================================================================
+# 4. VISUALISIERUNG: 2-PANEL-ARCHITEKTUR (256->64 BIT & SÄTTIGUNGS-RESET)
+# ==============================================================================
+plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.5, 6.2))
+
+# --- Panel A: 256-Bit-Register-Schiene mit den 5 Sättigungs-Offsets ---
+ax1.set_xlim(0, 256)
+ax1.set_ylim(-0.6, 2.2)
+
+x_cursor = 0
+for label, width, col in OFFSETS:
+    rect = patches.Rectangle((x_cursor, 0.55), width, 0.7,
+                             facecolor=col, edgecolor="white", linewidth=1.8, alpha=0.92)
+    ax1.add_patch(rect)
+    center_x = x_cursor + width / 2
+    txt_col = "white" if col in [COLOR_OKABE_ITO, COLOR_MUTE2] else COLOR_INK
+    ax1.text(center_x, 0.90, f"{width} Bit", ha="center", va="center",
+             fontsize=9.5, fontweight="bold", color=txt_col)
+    if width == 14:
+        ax1.annotate(label, xy=(center_x, 1.25), xytext=(center_x + 8, 1.68),
+                     ha="left", fontsize=8.5, fontweight="bold", color=COLOR_INK,
+                     arrowprops=dict(arrowstyle="->", color="#888888", lw=1.0))
+    elif width == 64:
+        ax1.annotate("Usable Rail = 64 Bit\n(8x8-Schieberaster)", xy=(center_x, 1.25), xytext=(center_x - 10, 1.68),
+                     ha="center", fontsize=9.5, fontweight="bold", color=COLOR_OKABE_ITO,
+                     arrowprops=dict(arrowstyle="->", color=COLOR_OKABE_ITO, lw=1.3))
+    elif width == 28:
+        ax1.annotate(label, xy=(center_x, 0.55), xytext=(center_x - 24, 0.08),
+                     ha="center", fontsize=8.5, fontweight="bold", color=COLOR_INK,
+                     arrowprops=dict(arrowstyle="->", color="#888888", lw=1.0))
+    elif width == 32:
+        ax1.annotate(label, xy=(center_x, 1.25), xytext=(255, 1.68),
+                     ha="right", fontsize=8.5, fontweight="bold", color=COLOR_INK,
+                     arrowprops=dict(arrowstyle="->", color="#888888", lw=1.0))
+    else:
+        ax1.text(center_x, 0.25, label, ha="center", va="center",
+                 fontsize=8.8, fontweight="bold", color="#888888")
+    x_cursor += width
+
+ax1.annotate("", xy=(0, -0.2), xytext=(256, -0.2),
+             arrowprops=dict(arrowstyle="<->", color=COLOR_INK, lw=1.2))
+ax1.text(128, -0.35, "Nominaler Suchraum: 256 Bit -> Reduktion um 192 Bit (75 %) auf 64-Bit-Schiene",
+         ha="center", va="center", fontsize=9, color="#444444")
+
+ax1.set_yticks([])
+ax1.set_xticks([0, 14, 132, 196, 224, 256])
+ax1.set_xlabel("Bit-Position auf der ALU-Schiene (0 bis 256)", fontsize=10)
+ax1.set_title("A) Hardware-Offsets schneiden 256 Bit auf 64 Bit (8x8-Gitter)", loc="left",
+              fontsize=11.5, fontweight="bold", pad=12, color=COLOR_INK)
+for sp in ["top", "left", "right"]:
+    ax1.spines[sp].set_visible(False)
+ax1.grid(False)
+
+# --- Panel B: Rücksortierte Schiebefolge k=1..17 auf der 64-Bit-Sättigungs-Schiene ---
+k_vals = df_coupled["k"].values
+sat_vals = df_coupled["Sättigungs_Pos_mod64"].values
+
+ax2.axhline(64, linestyle="--", color=COLOR_NEGATIVE, lw=1.3, label="64-Bit Sättigungsgrenze (Modulo-Reset)")
+ax2.axvline(p_mid, linestyle=":", color=COLOR_POSITIVE, lw=1.5, label="Symmetriepol P_mid (k = 9, v = 27 28)")
+
+ax2.plot(k_vals, sat_vals, color="#888888", lw=1.5, zorder=2)
+
+mask_pre = ~df_coupled["Überlauf_Reset"]
+mask_ovf = df_coupled["Überlauf_Reset"]
+
+ax2.scatter(df_coupled.loc[mask_pre, "k"], df_coupled.loc[mask_pre, "Sättigungs_Pos_mod64"],
+            color=COLOR_OKABE_ITO, s=85, zorder=4, label="Vor Reset (7er-Takt im 64-Bit-Fenster)")
+ax2.scatter(df_coupled.loc[mask_ovf, "k"], df_coupled.loc[mask_ovf, "Sättigungs_Pos_mod64"],
+            color=COLOR_NEGATIVE, s=85, zorder=4, marker="s", label="Nach 64-Bit-Überlauf (Modulo-Reset)")
+
+ax2.annotate("Reset-Kollaps\n(63 -> 6 mod 64)", xy=(9.15, 6), xytext=(12.2, 7.5),
+             fontsize=8.5, fontweight="bold", color=COLOR_NEGATIVE,
+             arrowprops=dict(arrowstyle="->", color=COLOR_NEGATIVE, lw=1.2))
+
+for _, r in df_coupled.iterrows():
+    kv = int(r["k"])
+    sv = int(r["Sättigungs_Pos_mod64"])
+    if kv in [1, 8, 9, 10, 17]:
+        dx, dy = (0, 7)
+        if kv == 10:
+            dx, dy = (-6, 9)
+        ax2.annotate(f"k={kv} ({sv})", (kv, sv), xytext=(dx, dy), textcoords="offset points",
+                     ha="center", fontsize=8, fontweight="bold", color=COLOR_INK)
+
+ax2.set_xlim(0.3, 17.7)
+ax2.set_ylim(-2, 70)
+ax2.set_xticks(range(1, 18))
+ax2.set_yticks([0, 14, 28, 32, 48, 64])
+ax2.set_xlabel("Rücksortierter linearer Schiebe-Index k (\u0394k = +1)", fontsize=10)
+ax2.set_ylabel("Position auf 64-Bit-Schiene (Bit mod 64)", fontsize=10)
+ax2.set_title("B) Rücksortierter 7er-Takt triggert Modulo-Reset an 64-Bit-Grenze", loc="left",
+              fontsize=11.5, fontweight="bold", pad=12, color=COLOR_INK)
+ax2.legend(loc="upper left", frameon=True, facecolor="white", fontsize=8.2)
+
+plt.suptitle("64-Bit-Sättigungs-Offsets reduzieren 256-Bit-Raum um 75 % auf ein rücksortierbares 8x8-Gitter\nKopplung der Offsets (14, 118, 28, 32) an den rücksortierten 17x17-Orbit und das Pol-Signal (v = 27 <-> 28)", fontsize=12, fontweight="bold", y=1.02)
+plt.tight_layout()
+
+out_png = "/workspace/scratch/schiebepuzzle_64bit_saturation_bridge.png"
+plt.savefig(out_png, dpi=150, bbox_inches="tight")
+plt.show()
+print(f"\nGrafik gespeichert: {out_png}")
