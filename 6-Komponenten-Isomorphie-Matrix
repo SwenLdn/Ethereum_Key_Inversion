@@ -1,0 +1,57 @@
+import pandas as pd
+import numpy as np
+
+# Definition der 6-Komponenten-Isomorphie-Matrix
+isomorphie_puzzle_key = [
+    {
+        "Komponente_ID": "K01",
+        "System_Ebene": "Gitter / Raster (Grid)",
+        "15_Puzzle_Ausprägung": "Zweidimensionales 4x4 Quadratfeld (16 feste Positionen für Kacheln/Lücke)",
+        "Key_Inversion_Isomorphie": "Diskrete Hardware-Schienen (64-Bit), 11x11 Potentialfeld (121 Knoten) bzw. 14x13 Gitter (182 Bit)",
+        "Systemischer_Zustand": "Erzwingt die Abkehr vom unendlichen kontinuierlichen Raum; alle Pfade sind an feste Koordinaten gebunden.",
+        "Symmetrie_Status": "LOCKED 💎"
+    },
+    {
+        "Komponente_ID": "K02",
+        "System_Ebene": "Zustands-Elemente (Tiles)",
+        "15_Puzzle_Ausprägung": "15 nummerierte, bewegliche Bildkacheln mit eindeutigen Ziel-Soll-Positionen",
+        "Key_Inversion_Isomorphie": "Diskrete Bit-Blöcke, Register-Segmente, Takt-Adressen oder transnationale Zeitschienen-Indizes",
+        "Systemischer_Zustand": "Repräsentiert die zu ordnenden Phasen- und Frequenz-Vektoren des Gesamtsystems.",
+        "Symmetrie_Status": "LOCKED 💎"
+    },
+    {
+        "Komponente_ID": "K03",
+        "System_Ebene": "Der Null-Operator (Blank)",
+        "15_Puzzle_Ausprägung": "Genau 1 leere, unbesetzte Position (0-Wert) als einziger mechanischer Bewegungs-Freiheitsgrad",
+        "Key_Inversion_Isomorphie": "Relationaler Distanz-Operator 0 (Trenner-Vakuum), 'vergessene Null' (+1 im Germany Audit), Sovereign Midpoint P_mid (ID 61)",
+        "Systemischer_Zustand": "Die Null ist kein absolutes Nichts, sondern die notwendige physikalische Bedingung zur Ladungsverschiebung (1 o 0 o 1).",
+        "Symmetrie_Status": "LOCKED 💎"
+    },
+    {
+        "Komponente_ID": "K04",
+        "System_Ebene": "Zulässige Operation (Move)",
+        "15_Puzzle_Ausprägung": "Orthogonale Verschiebung einer Nachbarkachel in die Lücke (|dx| + |dy| == 1). Kein Diagonalsprung, kein Herausnehmen.",
+        "Key_Inversion_Isomorphie": "Deterministischer Schritt (k+1 <=> G+7b), Register-Shifts, ROTR, Modulo-Reset am Grenz-Gatter",
+        "Systemischer_Zustand": "Harte mechanische Einschränkung des Signalwegs; jede Aktion ist streng reversibel und kausal starr gebunden.",
+        "Symmetrie_Status": "LOCKED 💎"
+    },
+    {
+        "Komponente_ID": "K05",
+        "System_Ebene": "Paritäts-Invariante (Solvability)",
+        "15_Puzzle_Ausprägung": "Mathematischer Inversions-Filter teilt den Permutationsraum 16! (2,09e13) streng in 50% lösbare und 50% unlösbare Welten",
+        "Key_Inversion_Isomorphie": "Y-Koordinaten-Parität (v-Signal 27/28) entscheidet über die Halbraum-Lage am Pol P_mid. Fermat-Gatter (mod 11/121) und 1-Bit-Nonius",
+        "Systemischer_Zustand": "Radikaler Kollaps des Suchraums durch mechanischen bzw. arithmetischen Symmetrie-Ausschluss aller asynchronen Pfade.",
+        "Symmetrie_Status": "LOCKED 💎"
+    },
+    {
+        "Komponente_ID": "K06",
+        "System_Ebene": "Ziel-Verschluss (Solved State)",
+        "15_Puzzle_Ausprägung": "Vollständige Kanten-Kohärenz des Gesamtbildes. Optisch identische Flächen (Himmel/Hintergrund) kaschieren Paritätsfehler.",
+        "Key_Inversion_Isomorphie": "Phasen-Einrastung (s*R - z*G == r*PK) am Pol. Identische X-Koordinate am Medaillon kaschiert den Y-Vorzeichen-Spiegel.",
+        "Systemischer_Zustand": "Das System rastet in O(1) am physischen Anschlag ein. Symmetrie-Verschluss ist absolut formstabil (DIAMANT_HART).",
+        "Symmetrie_Status": "LOCKED 💎"
+    }
+]
+
+df_isomorphie_puzzle_key = pd.DataFrame(isomorphie_puzzle_key).set_index("Komponente_ID")
+display(df_isomorphie_puzzle_key)
