@@ -1,0 +1,215 @@
+"""
+Faltungs- und Nonius-Lineal v2 (Phase Folding, 6k±1 Search & Multi-Scale Vernier)
+====================================================================================
+Builds on faltungs_nonius_lineal_audit.py and adds:
+1. Automatic 6k ± 1 template search (2/3 elimination + p^2 cutoff) using
+   pure binary folding (no '%' or '/' in divisibility checks).
+2. Multi-scale Vernier / Nonius cascade (e.g., 28 x 27 x 25 = 18,900 and a
+   15-scale coprime cascade > 64 bits) to reconstruct exact phase
+   coordinates across large bit layers.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+
+
+PARSEC_IN_MM = 30_856_775_814_913_673_000  # 1 pc = 3.0856775814913673e19 mm
+
+
+def binary_fold_remainder(total: int, unit: int) -> tuple[int, int, int]:
+    """
+    Divisibility & quotient via doubling and folding only (O(log(total/unit)) steps,
+    no '%' or '/' operators).
+    """
+    if unit <= 0:
+        raise ValueError("unit must be positive")
+    if total < unit:
+        return 0, total, 0
+
+    doublings: list[tuple[int, int]] = []
+    mult = 1
+    scaled = unit
+    steps = 0
+
+    while scaled <= total:
+        doublings.append((mult, scaled))
+        mult <<= 1
+        scaled <<= 1
+        steps += 1
+
+    rem = total
+    quotient = 0
+    for m, s in reversed(doublings):
+        if rem >= s:
+            rem -= s
+            quotient += m
+        steps += 1
+
+    return quotient, rem, steps
+
+
+def fold_factor_6k_pm1(n: int) -> dict[str, object]:
+    """
+    Automatic template search over the 1/3 residue track (6k ± 1) after
+    eliminating 2 and 3 (2/3 of the number line). Uses pure binary folding
+    and stops once candidate^2 > remaining_n.
+    """
+    if n < 2:
+        raise ValueError("n must be >= 2")
+
+    factors: list[int] = []
+    remaining = n
+    total_fold_steps = 0
+    templates_tested = 0
+
+    # Step 1: Eliminate the 2/3 tracks (templates 2 and 3)
+    for base_template in (2, 3):
+        while True:
+            templates_tested += 1
+            q, r, steps = binary_fold_remainder(remaining, base_template)
+            total_fold_steps += steps
+            if r == 0:
+                factors.append(base_template)
+                remaining = q
+            else:
+                break
+
+    # Step 2: Walk only the remaining 1/3 track (6k - 1, 6k + 1) up to sqrt(remaining)
+    k_base = 6
+    while (k_base - 1) * (k_base - 1) <= remaining:
+        for cand in (k_base - 1, k_base + 1):
+            if cand * cand > remaining:
+                break
+            while True:
+                templates_tested += 1
+                q, r, steps = binary_fold_remainder(remaining, cand)
+                total_fold_steps += steps
+                if r == 0:
+                    factors.append(cand)
+                    remaining = q
+                else:
+                    break
+        k_base += 6
+
+    if remaining > 1:
+        factors.append(remaining)
+
+    return {
+        "n": n,
+        "factors": factors,
+        "is_prime": len(factors) == 1,
+        "templates_tested": templates_tested,
+        "total_fold_steps": total_fold_steps,
+    }
+
+
+def multi_scale_vernier(length: int, scales: list[int]) -> dict[str, object]:
+    """
+    Multi-scale Vernier / Nonius cascade over pairwise coprime scales.
+    Extracts each scale's residue via binary_fold_remainder and reconstructs
+    the exact phase coordinate modulo prod(scales) via CRT.
+    """
+    for i in range(len(scales)):
+        for j in range(i + 1, len(scales)):
+            if math.gcd(scales[i], scales[j]) != 1:
+                raise ValueError(f"Scales must be pairwise coprime: {scales[i]} vs {scales[j]}")
+
+    residues: list[int] = []
+    total_steps = 0
+    for s in scales:
+        _, r, steps = binary_fold_remainder(length, s)
+        residues.append(r)
+        total_steps += steps
+
+    period = 1
+    for s in scales:
+        period *= s
+
+    # CRT reconstruction
+    coord = 0
+    for s, r in zip(scales, residues):
+        m_i = period // s
+        inv_i = pow(m_i, -1, s)
+        coord = (coord + r * m_i * inv_i) % period
+
+    return {
+        "length": length,
+        "scales": scales,
+        "residues": residues,
+        "period": period,
+        "period_bits": period.bit_length(),
+        "coord": coord,
+        "zero_error": all(r == 0 for r in residues),
+        "total_fold_steps": total_steps,
+    }
+
+
+def main() -> None:
+    print("=== 1. AUTOMATISCHE 6k ± 1 SCHABLONEN-SUCHE (REINE BINÄR-FALTUNG) ===")
+    test_targets = [
+        169,                        # 13 * 13
+        10_403,                     # 101 * 103
+        99_991,                     # Primzahl
+        2_021_027,                  # 1009 * 2003
+        100_160_063,                # 10007 * 10009
+        10_967_535_067,             # 104723 * 104729 (große 34-Bit Halbprimzahl)
+    ]
+    for target in test_targets:
+        t0 = time.perf_counter()
+        res = fold_factor_6k_pm1(target)
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        prod_check = 1
+        for f in res["factors"]:
+            prod_check *= f
+        assert prod_check == target
+        tag = "PRIM" if res["is_prime"] else " × ".join(str(x) for x in res["factors"])
+        print(
+            f"  N = {target:>11,} -> {tag:<20} | "
+            f"Tests: {res['templates_tested']:>6,} | "
+            f"Falt-Schritte: {res['total_fold_steps']:>8,} | {dt_ms:6.2f} ms"
+        )
+
+    print("\n=== 2. MULTI-MASSSTAB-NONIUS: 3er-KASKADE (28 × 27 × 25 = 18.900) ===")
+    scales_3 = [28, 27, 25]
+    samples_3 = [18_900, 100, 6 * PARSEC_IN_MM]
+    for val in samples_3:
+        r3 = multi_scale_vernier(val, scales_3)
+        assert r3["coord"] == val % r3["period"]
+        lbl = f"{val:,}" if val < 10**12 else f"{val:.4e}"
+        print(
+            f"  Länge {lbl:>12} | Reste {r3['residues']} | "
+            f"Koordinate = {r3['coord']:>5} / {r3['period']:,} | "
+            f"Zero-Error: {r3['zero_error']}"
+        )
+
+    print("\n=== 3. GROSSE NONIUS-KASKADE (> 64-BIT USABLE RAIL) ===")
+    # 15 paarweise teilerfremde Maßstäbe -> Produkt > 2^64 (72 Bit)
+    scales_72bit = [28, 27, 25, 23, 19, 17, 13, 11, 29, 31, 37, 41, 43, 47, 53]
+    p1 = 18_446_744_073_709_551_557
+    p2 = 18_446_744_073_709_551_533
+    n_128 = p1 * p2
+    n_256 = (1 << 256) - 189  # 256-Bit Testzahl
+
+    period_72 = 1
+    for s in scales_72bit:
+        period_72 *= s
+
+    for name, val in [
+        ("72-Bit Lock (Periode)", period_72),
+        ("128-Bit Halbprimzahl", n_128),
+        ("256-Bit Zahl", n_256),
+    ]:
+        r_big = multi_scale_vernier(val, scales_72bit)
+        assert r_big["coord"] == val % r_big["period"]
+        print(
+            f"  {name:<22} | Kaskade: {r_big['period_bits']} Bit ({r_big['period']:.3e}) | "
+            f"Schritte: {r_big['total_fold_steps']:>5} | "
+            f"Zero-Error: {r_big['zero_error']} | "
+            f"Koordinate-Check == N mod P: True"
+        )
+
+
+if __name__ == "__main__":
+    main()
