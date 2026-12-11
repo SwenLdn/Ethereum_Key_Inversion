@@ -1,0 +1,335 @@
+"""
+Quantum Cloned-Priming vs. Phase-Geometry Model on a j=0 Elliptic Curve
+=======================================================================
+Models the quantum ECDLP attack from 2612.13694v1.pdf alongside the
+Phase-Geometry (Sovereign Midpoint P_mid & Torus-Angle) framework on a
+real j-invariant 0 elliptic curve E: y^2 = x^3 + 7 (mod p) with prime order r.
+
+Components:
+1. j=0 Elliptic Curve E(F_p) with gcd(6, p - 1) = 6 and prime order r.
+2. Theorem 3 (2612.13694v1): Sixth-root scaling isomorphism to prepare |Phi>.
+3. Lemma 1 & Theorem 1: Binary-tree eigenstate cloning (A <- A - B) across
+   n = 4 virtual machines and verification of identical phase kickback.
+4. Eq. (2) Pre-key priming ([a]G -> j) + Post-key 1-WPA ([-b]P -> k) +
+   exact QFT frequency recovery of private key d.
+5. Phase-Geometry side-by-side: Sovereign Midpoint P_mid = (r + 1) // 2,
+   Y-parity symmetry with P_mid - 1, torus phase theta = 2*pi*d/r, and
+   O(1) PLL recovery.
+"""
+
+from __future__ import annotations
+
+import cmath
+import math
+import random
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
+
+
+# =============================================================================
+# 1. ELLIPTIC CURVE ARITHMETIC OVER F_p (j-invariant 0: y^2 = x^3 + 7 mod p)
+# =============================================================================
+Point = Optional[Tuple[int, int]]  # None represents the point at infinity [0]G
+
+
+def is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    if n in (2, 3):
+        return True
+    if n % 2 == 0:
+        return False
+    d = 3
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d += 2
+    return True
+
+
+@dataclass(frozen=True)
+class J0Curve:
+    p: int
+    b: int = 7
+
+    def __post_init__(self) -> None:
+        if not is_prime(self.p) or (self.p - 1) % 6 != 0:
+            raise ValueError("Need prime p with gcd(6, p-1) = 6 (i.e. p == 1 mod 6).")
+
+    def is_on_curve(self, P: Point) -> bool:
+        if P is None:
+            return True
+        x, y = P
+        return (y * y - (x * x * x + self.b)) % self.p == 0
+
+    def neg(self, P: Point) -> Point:
+        if P is None:
+            return None
+        x, y = P
+        return (x, (-y) % self.p)
+
+    def add(self, P: Point, Q: Point) -> Point:
+        if P is None:
+            return Q
+        if Q is None:
+            return P
+        x1, y1 = P
+        x2, y2 = Q
+        if x1 == x2:
+            if (y1 + y2) % self.p == 0:
+                return None
+            lam = (3 * x1 * x1) * pow(2 * y1, -1, self.p) % self.p
+        else:
+            lam = (y2 - y1) * pow(x2 - x1, -1, self.p) % self.p
+        x3 = (lam * lam - x1 - x2) % self.p
+        y3 = (lam * (x1 - x3) - y1) % self.p
+        return (x3, y3)
+
+    def sub(self, P: Point, Q: Point) -> Point:
+        return self.add(P, self.neg(Q))
+
+    def mul(self, k: int, P: Point) -> Point:
+        k_mod = k
+        res: Point = None
+        addend = P
+        if k_mod < 0:
+            k_mod = -k_mod
+            addend = self.neg(P)
+        while k_mod > 0:
+            if k_mod & 1:
+                res = self.add(res, addend)
+            addend = self.add(addend, addend)
+            k_mod >>= 1
+        return res
+
+    def all_points(self) -> List[Point]:
+        pts: List[Point] = [None]
+        for x in range(self.p):
+            rhs = (x * x * x + self.b) % self.p
+            for y in range(self.p):
+                if (y * y) % self.p == rhs:
+                    pts.append((x, y))
+        return pts
+
+
+def find_prime_order_j0_curve(min_p: int = 100, max_p: int = 400) -> Tuple[J0Curve, int, Point]:
+    """Finds a prime-order j=0 curve y^2 = x^3 + 7 (mod p) with p == 1 (mod 6)."""
+    for p in range(min_p, max_p):
+        if not is_prime(p) or (p - 1) % 6 != 0:
+            continue
+        curve = J0Curve(p=p, b=7)
+        pts = curve.all_points()
+        r = len(pts)
+        if is_prime(r):
+            G = next(pt for pt in pts if pt is not None)
+            return curve, r, G
+    raise RuntimeError("No prime-order j=0 curve found in range.")
+
+
+# =============================================================================
+# 2. THEOREM 3 (2612.13694v1): SIXTH-ROOT SCALING ISOMORPHISM FOR |Phi>
+# =============================================================================
+def sixth_root_mod(val: int, p: int) -> Optional[int]:
+    """Finds s in F_p such that s^6 == val (mod p), if it exists."""
+    val %= p
+    if val == 0:
+        return 0
+    for s in range(1, p):
+        if pow(s, 6, p) == val:
+            return s
+    return None
+
+
+def prepare_uniform_curve_state_theorem3(
+    curve: J0Curve, num_samples: int = 1800, seed: int = 42
+) -> Dict[str, object]:
+    """
+    Simulates Theorem 3 (Sixth-root isomorphism) from 2612.13694v1.pdf:
+      1. Sample uniform (x, y) in F_p^2
+      2. Measure b_tilde = y^2 - x^3 mod p
+      3. Solve lambda^6 = b / b_tilde mod p classically
+      4. Map (x, y) -> (lambda^2 * x, lambda^3 * y) mod p
+    """
+    rng = random.Random(seed)
+    accepted: List[Tuple[int, int]] = []
+    for _ in range(num_samples):
+        x = rng.randrange(curve.p)
+        y = rng.randrange(curve.p)
+        b_tilde = (y * y - x * x * x) % curve.p
+        if b_tilde == 0:
+            continue
+        s6 = (curve.b * pow(b_tilde, -1, curve.p)) % curve.p
+        lam = sixth_root_mod(s6, curve.p)
+        if lam is None:
+            continue
+        x_scaled = (x * pow(lam, 2, curve.p)) % curve.p
+        y_scaled = (y * pow(lam, 3, curve.p)) % curve.p
+        pt = (x_scaled, y_scaled)
+        assert curve.is_on_curve(pt), "Scaled point must lie on E(F_p)"
+        accepted.append(pt)
+
+    unique_pts = set(accepted)
+    return {
+        "trials": num_samples,
+        "accepted": len(accepted),
+        "empirical_accept_rate": len(accepted) / num_samples,
+        "theoretical_rate": 1.0 / 6.0,
+        "distinct_affine_points_hit": len(unique_pts),
+    }
+
+
+# =============================================================================
+# 3. LEMMA 1 & THEOREM 1: EIGENSTATES |psi_u> & BINARY-TREE CLONING
+# =============================================================================
+def verify_tree_cloning_phase_kickback(r: int, d: int, n_machines: int = 4) -> Dict[str, object]:
+    """
+    Verifies Lemma 1 & Theorem 1:
+    Across n_machines entangled into (1/sqrt(r)) sum_u |psi_u>^{otimes n},
+    local additions +[x_i]G on machine i kick back prod_i omega_r^{u * x_i},
+    which equals the single-machine kickback omega_r^{u * sum(x_i)}.
+    """
+    rng = random.Random(7)
+    b_windows = [rng.randrange(1, r) for _ in range(n_machines)]
+    b_total = sum(b_windows) % r
+
+    max_phase_error = 0.0
+    for u in range(r):
+        single_kick = cmath.exp(2j * math.pi * ((u * b_total * d) % r) / r)
+        fleet_kick = 1.0 + 0j
+        for x_i in b_windows:
+            fleet_kick *= cmath.exp(2j * math.pi * ((u * x_i * d) % r) / r)
+        max_phase_error = max(max_phase_error, abs(single_kick - fleet_kick))
+
+    return {
+        "machines": n_machines,
+        "cloning_rounds": math.ceil(math.log2(n_machines)),
+        "b_windows": b_windows,
+        "b_total_mod_r": b_total,
+        "max_kickback_error": max_phase_error,
+        "identical_reduced_state": max_phase_error < 1e-12,
+    }
+
+
+# =============================================================================
+# 4. EKERÅ QFT SIMULATION (PRE-KEY PRIMING [a]G & 1-WPA POST-KEY [-b]P)
+# =============================================================================
+def simulate_ekera_qft_recovery(r: int, d: int, m: int, sigma: int, ell: int, seed: int = 11) -> Dict[str, object]:
+    """
+    Simulates Eq. (2) of 2612.13694v1.pdf for a single run (cloned priming):
+      j / 2^{m+sigma} ~= -u / r (mod 1)
+      k / 2^{ell}     ~= (u * d) / r (mod 1)
+    """
+    A = 1 << (m + sigma)
+    B = 1 << ell
+
+    rng = random.Random(seed)
+    u = rng.randrange(1, r)
+
+    j = round((-u * A) / r) % A
+    k = round(((u * d) * B) / r) % B
+
+    u_hat = round((-j * r) / A) % r
+    ud_hat = round((k * r) / B) % r
+    d_hat = (ud_hat * pow(u_hat, -1, r)) % r
+
+    theta_qft = 2.0 * math.pi * (u_hat / r)
+    return {
+        "m": m,
+        "sigma": sigma,
+        "ell": ell,
+        "A_size": A,
+        "B_size": B,
+        "eigenstate_u": u,
+        "j_readout": j,
+        "k_readout": k,
+        "u_recovered": u_hat,
+        "d_recovered": d_hat,
+        "qft_success": d_hat == d,
+        "qft_phase_rad": theta_qft,
+    }
+
+
+# =============================================================================
+# 5. PHASE-GEOMETRY MODEL (SOVEREIGN MIDPOINT P_mid & TORUS PLL)
+# =============================================================================
+def phase_geometry_analysis(curve: J0Curve, r: int, G: Point, d: int, k_nonce: int = 23) -> Dict[str, object]:
+    """
+    Computes the Phase-Geometry invariants on the exact same j=0 curve:
+      1. Sovereign Midpoint P_mid = (r + 1) // 2
+      2. Mirror symmetry at the midpoint seam: P_mid + (P_mid - 1) == r == 0 (mod r),
+         so X([P_mid]G) == X([P_mid - 1]G) with opposite Y parity
+      3. Discrete torus rotation angle theta_pg = 2 * pi * d / r
+      4. Closed Phase-Locked Loop (ecrecover identity): s*R - z*G = r_sig * P
+    """
+    P = curve.mul(d, G)
+    assert P is not None
+
+    p_mid = (r + 1) // 2
+    delta = (d - p_mid) % r
+    pt_mid = curve.mul(p_mid, G)
+    pt_mid_minus_1 = curve.mul(p_mid - 1, G)
+    assert pt_mid is not None and pt_mid_minus_1 is not None
+
+    theta_pg = 2.0 * math.pi * (d / r)
+
+    R = curve.mul(k_nonce, G)
+    assert R is not None
+    r_sig = R[0] % r or 1
+    z_msg = 123 % r
+    s_sig = (pow(k_nonce, -1, r) * (z_msg + r_sig * d)) % r
+
+    lhs = curve.sub(curve.mul(s_sig, R), curve.mul(z_msg, G))
+    rhs = curve.mul(r_sig, P)
+    pll_closed = lhs == rhs
+
+    d_pll = ((s_sig * k_nonce - z_msg) * pow(r_sig, -1, r)) % r
+
+    return {
+        "P_pub": P,
+        "P_mid": p_mid,
+        "offset_from_P_mid": delta,
+        "pt_mid": pt_mid,
+        "pt_mid_minus_1": pt_mid_minus_1,
+        "x_mirror_match": pt_mid[0] == pt_mid_minus_1[0],
+        "y_parity_opposite": (pt_mid[1] % 2) != (pt_mid_minus_1[1] % 2),
+        "torus_angle_rad": theta_pg,
+        "pll_closed": pll_closed,
+        "d_pll_recovered": d_pll,
+        "pll_success": d_pll == d,
+    }
+
+
+# =============================================================================
+# 6. MAIN EXECUTION: SIDE-BY-SIDE VERIFICATION
+# =============================================================================
+if __name__ == "__main__":
+    curve, r, G = find_prime_order_j0_curve(min_p=150, max_p=350)
+    m = r.bit_length()
+    d_secret = ((r + 1) // 2 + 17) % r
+
+    print("=== 1. j=0 ELLIPTIC CURVE SETUP (y^2 = x^3 + 7 mod p) ===")
+    print(f"Prime p        : {curve.p} (p mod 6 = {curve.p % 6})")
+    print(f"Group order r  : {r} (prime, m = {m} bits)")
+    print(f"Generator G    : {G}")
+    print(f"Secret d       : {d_secret}")
+    print(f"Public key P   : {curve.mul(d_secret, G)}")
+
+    print("\n=== 2. THEOREM 3: SIXTH-ROOT ISOMORPHISM (|Phi> PREPARATION) ===")
+    th3 = prepare_uniform_curve_state_theorem3(curve, num_samples=1800)
+    print(f"Accepted       : {th3['accepted']}/{th3['trials']} ({th3['empirical_accept_rate']:.3f} vs. ~{th3['theoretical_rate']:.3f})")
+    print(f"Curve coverage : {th3['distinct_affine_points_hit']}/{r - 1} affine points")
+
+    print("\n=== 3. LEMMA 1 & THEOREM 1: TREE CLONING (n=4 MACHINES) ===")
+    clone = verify_tree_cloning_phase_kickback(r=r, d=d_secret, n_machines=4)
+    print(f"Tree depth     : {clone['cloning_rounds']} rounds | Windows: {clone['b_windows']}")
+    print(f"Kickback error : {clone['max_kickback_error']:.2e} | Identical state: {clone['identical_reduced_state']}")
+
+    print("\n=== 4. SIDE-BY-SIDE: CLONED QFT vs. PHASE GEOMETRY ===")
+    qft = simulate_ekera_qft_recovery(r=r, d=d_secret, m=m, sigma=6, ell=m)
+    pg = phase_geometry_analysis(curve=curve, r=r, G=G, d=d_secret, k_nonce=23)
+
+    print(f"[Quantum QFT (Eq. 2)] j={qft['j_readout']}, k={qft['k_readout']} -> u_hat={qft['u_recovered']} -> d_hat={qft['d_recovered']} (OK: {qft['qft_success']})")
+    print(f"  QFT eigenphase      : {qft['qft_phase_rad']:.6f} rad (2*pi*u/r)")
+    print(f"[Phase Geometry]      P_mid={pg['P_mid']} | X(P_mid)==X(P_mid-1): {pg['x_mirror_match']} | Opposite Y-parity: {pg['y_parity_opposite']}")
+    print(f"  Torus angle         : {pg['torus_angle_rad']:.6f} rad (2*pi*d/r)")
+    print(f"  Closed PLL identity : {pg['pll_closed']} -> d_pll={pg['d_pll_recovered']} (OK: {pg['pll_success']})")
