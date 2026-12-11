@@ -1,0 +1,164 @@
+{
+  "challenge": "GCHQ Christmas Challenge 2026",
+  "source_url": "https://news.sky.com/story/gchqs-christmas-challenge-solve-the-puzzles-set-by-its-secret-codebreakers-13622070",
+  "official_answers_url": "https://www.gchq.gov.uk/xmas2026",
+  "official_verified": true,
+  "official_verification_source": "GCHQ official answer sheet ('Shhhhh, here are the answers!' / Bildschirmfoto 2026-12-11 um 07.55.37.png)",
+  "puzzles": [
+    {
+      "puzzle_number": 1,
+      "icon": "Red Christmas Tree",
+      "type": "Number sequence and letter-arrow cipher",
+      "solution": "FOUR",
+      "official_answer_string": "4",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        4
+      ],
+      "approach": "The sequence 3, ?, 9, 12, ?, ?, ?, 24 follows multiples of 3, giving missing numbers 6, 15, 18, 21. Mapping these via A=1..Z=26 produces F (6), O (15), R (18), U (21), and following the arrow order (2nd -> 5th -> 7th -> 6th) spells FOUR (4)."
+    },
+    {
+      "puzzle_number": 2,
+      "icon": "Gift Box",
+      "type": "Transformed Christmas carol lyrics",
+      "solution": "2, 5, 6 (AT RIGHT ANGLES)",
+      "official_answer_string": "256",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        2,
+        5,
+        6
+      ],
+      "approach": "Each carol line applies a word-level rule: line 1 keeps only the last two letters of each word (\"what\" -> AT, 2 letters); line 2 drops the first letter of each word (\"bright\" -> RIGHT, 5 letters); line 3 swaps two adjacent letters (\"angels\" -> ANGLES, 6 letters)."
+    },
+    {
+      "puzzle_number": 3,
+      "icon": "Christmas Stocking",
+      "type": "Interleaved number sequence",
+      "solution": 1732,
+      "official_answer_string": "1732",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        1,
+        7,
+        3,
+        2
+      ],
+      "approach": "Each entry in 31, 52, 74, 118, 1316, ?, 1964, 23128, 29256, 31512 concatenates two parallel sequences: consecutive primes starting at 3 (3, 5, 7, 11, 13, 17, ...) on the left, and powers of 2 starting at 1 (1, 2, 4, 8, 16, 32, ...) on the right."
+    },
+    {
+      "puzzle_number": 4,
+      "icon": "Gingerbread Man",
+      "type": "Arithmetic card deduction",
+      "solution": 40,
+      "official_answer_string": "40",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        4,
+        0
+      ],
+      "approach": "Cards 1 to 10 sum to 55. Removing two cards a and b with b - a = 3 leaves 52 - 2a, which must be divisible by 7. The only valid pair in 1..10 is a = 5 and b = 8 (remaining sum 42 = 6 x 7), giving a product of 5 x 8 = 40."
+    },
+    {
+      "puzzle_number": 5,
+      "icon": "Candy Cane",
+      "type": "7x7 grid closed-loop path",
+      "solution": "(4, 3)",
+      "official_answer_string": "43",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        4,
+        3
+      ],
+      "approach": "With Colin at (4, 2) excluded on a 7x7 grid (x=1..7 left-to-right, y=1..7 bottom-to-top), the four corner turns and row/column turn counts uniquely determine a single 48-step closed loop. Stepping halfway (24 moves) from the train at (6, 7) reaches (4, 3)."
+    },
+    {
+      "puzzle_number": 6,
+      "icon": "Sleigh",
+      "type": "Homophone symbol-to-alphabet mapping",
+      "solution": 25,
+      "official_answer_string": "25",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        2,
+        5
+      ],
+      "approach": "Each icon is an English letter homophone mapped to its A=1..Z=26 position: Bee (\"B\" = 2), Eye (\"I\" = 9), Queue (\"Q\" = 17), and Tea (\"T\" = 20). \"Why\" is a homophone for Y, the 25th letter of the alphabet."
+    },
+    {
+      "puzzle_number": 7,
+      "icon": "Christmas Bauble",
+      "type": "5x5 Polybius square cipher",
+      "solution": "14 42 41",
+      "official_answer_string": "144241",
+      "official_verified": true,
+      "numeric_value_for_meta": [
+        1,
+        4,
+        4,
+        2,
+        4,
+        1
+      ],
+      "approach": "Using a 5x5 Polybius square (I/J combined) keyed with HARDEST, the pairs decode to \"BUCKINGHAM PALACE, THE HOME OF SIX MONARCHS FROM QUEEN VICTORIA TO QUEEN ELIZABETH THE SECOND, IS IN THE CITY OF WESTMINSTER, IN LON...\". Completing \"LONDON\" requires D (14), O (42), and N (41)."
+    }
+  ],
+  "meta_puzzle": {
+    "base_5x4_grid": [
+      "SNOW",
+      "DEER",
+      "YEAR",
+      "MOON",
+      "ICED"
+    ],
+    "icon_shift_5x4_grid": [
+      [
+        4,
+        2,
+        5,
+        6
+      ],
+      [
+        1,
+        7,
+        3,
+        2
+      ],
+      [
+        4,
+        0,
+        4,
+        3
+      ],
+      [
+        2,
+        5,
+        1,
+        4
+      ],
+      [
+        4,
+        2,
+        4,
+        1
+      ]
+    ],
+    "resulting_5x4_grid": [
+      "WPTC",
+      "ELHT",
+      "CEEU",
+      "OTPR",
+      "MEIE"
+    ],
+    "column_wise_readout": [
+      "WECOM",
+      "PLETE",
+      "THEPI",
+      "CTURE"
+    ],
+    "final_solution": "WE COMPLETE THE PICTURE",
+    "official_answer_string": "We complete the picture.",
+    "official_verified": true,
+    "approach": "Each icon in the 5x4 whiteboard grid appears exactly as many times as there are digits/numbers in the corresponding puzzle solution (1 Tree=4; 3 Gifts=2,5,6; 4 Stockings=1,7,3,2; 2 Gingerbread Men=4,0; 2 Candy Canes=4,3; 2 Sleighs=2,5; 6 Baubles=1,4,4,2,4,1). Adding these Caesar shifts mod 26 to SNOW/DEER/YEAR/MOON/ICED produces the 5x4 grid WPTC / ELHT / CEEU / OTPR / MEIE, which reads top-to-bottom column by column as \"WE COMPLETE THE PICTURE\"."
+  }
+}
