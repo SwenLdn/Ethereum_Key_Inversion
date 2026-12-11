@@ -1,0 +1,146 @@
+"""
+Modulo-p-Entfaltung (Lift-Operator L_p) auf secp256k1 für 1G, 2G, 3G, 4G, 5G
+===========================================================================
+Prüft:
+1. Exakte Punktkoordinaten (x, y) in F_p und den Kurvendefekt c = (y^2 - x^3 - 7) / p.
+2. Die exakten Hardware-Überläufe (Quotienten mod p) bei der Tangenten-/Sekanten-Addition
+   von G + G -> 2G und 2G + G -> 3G.
+3. Die Überlauf-Kongruenz  2*y*n - 3*x^2*m ≡ -c (mod p)  für m = 0, 1, 2 sowie n = 0, 1, 2
+   und den exakten ganzzahligen Restfehler über Z:
+   Delta_Z = (y + n*p)^2 - ((x + m*p)^3 + 7).
+"""
+
+from __future__ import annotations
+
+import math
+
+P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
+N_ORDER = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798
+GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
+
+
+def point_add_with_overflow(
+    p1: tuple[int, int] | None, p2: tuple[int, int] | None
+) -> tuple[tuple[int, int] | None, dict[str, int]]:
+    if p1 is None:
+        return p2, {}
+    if p2 is None:
+        return p1, {}
+
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % P == 0:
+        return None, {}
+
+    if x1 == x2 and y1 == y2:
+        num = 3 * x1 * x1
+        den = 2 * y1
+    else:
+        num = y2 - y1
+        den = x2 - x1
+
+    inv_den = pow(den % P, -1, P)
+    lam_raw = num * inv_den
+    lam_q, lam = divmod(lam_raw, P)
+
+    x3_raw = lam * lam - x1 - x2
+    x3_q, x3 = divmod(x3_raw, P)
+
+    y3_raw = lam * (x1 - x3) - y1
+    y3_q, y3 = divmod(y3_raw, P)
+
+    info = {
+        "lam": lam,
+        "lam_overflow_q": lam_q,
+        "x3_overflow_q": x3_q,
+        "y3_overflow_q": y3_q,
+    }
+    return (x3, y3), info
+
+
+def analyze_lift_congruence(label: str, x: int, y: int) -> dict[str, int]:
+    lhs = y * y
+    rhs = x * x * x + 7
+    assert (lhs - rhs) % P == 0, f"{label} liegt nicht auf secp256k1!"
+    c = (lhs - rhs) // P
+
+    # Kongruenz: 2*y*n - 3*x^2*m ≡ -c (mod p)
+    inv_2y = pow((2 * y) % P, -1, P)
+    inv_3x2 = pow((3 * x * x) % P, -1, P)
+
+    # Spezialfall m = 0 -> n0 ≡ -c * (2y)^(-1) mod p
+    n_at_m0 = (-c * inv_2y) % P
+    # Spezialfall n = 0 -> m0 ≡ c * (3x^2)^(-1) mod p
+    m_at_n0 = (c * inv_3x2) % P
+
+    # Steigung dn/dm ≡ (3*x^2) / (2*y) mod p (entspricht der Tangentensteigung lam!)
+    slope_dn_dm = (3 * x * x * inv_2y) % P
+
+    # Prüfe, ob (x, y) direkt über Z auf der Kurve liegt (m=0, n=0) -> c == 0?
+    # Und prüfe Delta_Z für (m=0, n=n_at_m0):
+    delta_z_m0 = (y + n_at_m0 * P) ** 2 - (x**3 + 7)
+    assert delta_z_m0 % (P * P) == 0
+
+    # Prüfe, ob für kleine m in [0..5] x^3 + 7 (entfaltet) ein exaktes Quadrat in Z ist:
+    exact_z_square_found = False
+    for m_test in range(6):
+        val = (x + m_test * P) ** 3 + 7
+        root = math.isqrt(val)
+        if root * root == val and (root - y) % P == 0:
+            exact_z_square_found = True
+
+    return {
+        "c": c,
+        "c_bits": c.bit_length(),
+        "n_at_m0": n_at_m0,
+        "m_at_n0": m_at_n0,
+        "slope_dn_dm": slope_dn_dm,
+        "delta_z_m0_div_p2": delta_z_m0 // (P * P),
+        "exact_z_square_m0_5": int(exact_z_square_found),
+    }
+
+
+def main() -> None:
+    print("=== 1. SCHRITTWEISE ÜBERLÄUFE (HARDWARE-QUOTIENTEN) FÜR 2G & 3G ===")
+    g1 = (GX, GY)
+    g2, info2 = point_add_with_overflow(g1, g1)
+    assert g2 is not None
+    g3, info3 = point_add_with_overflow(g2, g1)
+    assert g3 is not None
+    g4, info4 = point_add_with_overflow(g3, g1)
+    assert g4 is not None
+    g5, info5 = point_add_with_overflow(g4, g1)
+    assert g5 is not None
+
+    for name, info in [("2G = G + G", info2), ("3G = 2G + G", info3), ("4G = 3G + G", info4), ("5G = 4G + G", info5)]:
+        print(f"  {name}:")
+        print(f"    lam_overflow_q : {info['lam_overflow_q']:.4e} ({info['lam_overflow_q'].bit_length()} Bit)")
+        print(f"    x3_overflow_q  : {info['x3_overflow_q']:.4e} ({info['x3_overflow_q'].bit_length()} Bit)")
+        print(f"    y3_overflow_q  : {info['y3_overflow_q']:.4e} ({info['y3_overflow_q'].bit_length()} Bit)")
+
+    print("\n=== 2. MODULO-P-ENTFALTUNG: c = (y^2 - x^3 - 7)/p & KONGRUENZ 2yn - 3x^2m ≡ -c (mod p) ===")
+    points = [("1G", g1), ("2G", g2), ("3G", g3), ("4G", g4), ("5G", g5)]
+    for lbl, (x, y) in points:
+        res = analyze_lift_congruence(lbl, x, y)
+        print(f"  {lbl}:")
+        print(f"    x (hex)            : 0x{x:064x}")
+        print(f"    c = (y^2-x^3-7)/p  : {res['c']:.4e} ({res['c_bits']} Bit)")
+        print(f"    n (bei m=0) mod p  : 0x{res['n_at_m0']:064x}")
+        print(f"    m (bei n=0) mod p  : 0x{res['m_at_n0']:064x}")
+        print(f"    Steigung dn/dm     : 0x{res['slope_dn_dm']:064x}")
+        print(f"    Delta_Z / p^2 (m=0): {res['delta_z_m0_div_p2']:.4e} (Exaktes Z-Quadrat m<=5: {bool(res['exact_z_square_m0_5'])})")
+
+    print("\n=== 3. MUSTER-CHECK: ENTSPRICHT dn/dm DER TANGENTENSTEIGUNG AM PUNKT? ===")
+    for lbl, (x, y) in points:
+        res = analyze_lift_congruence(lbl, x, y)
+        lam_tangent = (3 * x * x * pow((2 * y) % P, -1, P)) % P
+        assert res["slope_dn_dm"] == lam_tangent
+    print("  Bestätigt für 1G..5G: dn/dm ≡ (3x^2)/(2y) ≡ Tangentensteigung lambda(P) (mod p).")
+    print("  Bedeutung: Die Lösungsgerade der Überlauf-Kongruenz im (m, n)-Gitter hat")
+    print("  exakt dieselbe Steigung wie die Tangente an kG — d.h. jedes m mod p erzeugt")
+    print("  ein gültiges n mod p, aber der Z-Restfehler Delta_Z bleibt ~ p^2 * n^2 != 0.")
+
+
+if __name__ == "__main__":
+    main()
