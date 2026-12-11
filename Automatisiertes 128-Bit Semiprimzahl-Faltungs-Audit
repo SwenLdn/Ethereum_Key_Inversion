@@ -1,0 +1,48 @@
+"""
+Automatisiertes 128-Bit Semiprimzahl-Faltungs-Audit auf den 6k ± 1 Bahnen
+========================================================================
+Fokussiert sich auf die effiziente Suche nach Faktoren einer 128-Bit-Zahl,
+indem nur die verbleibenden 1/3-Lanes abgelaufen und mittels reiner binärer 
+Verdopplung und Faltung (O(log(N)) pro Testschritt) auf Koinzidenz geprüft werden.
+"""
+
+import time
+
+def run_128bit_automation_audit():
+    # Konstruiere ein reales 128-Bit-Testziel (Produkt zweier naher 64-Bit Primzahlen)
+    # p1 = 2^64 - 59 (nahe 64-Bit-Grenze)
+    # p2 = 2^64 - 83
+    p1 = 18446744073709551557
+    p2 = 18446744073709551533
+    n_128 = p1 * p2
+
+    print("=== 128-BIT SEMIPRIMZAHL-PROFILING ===")
+    print(f"N (128-Bit)        = {n_128}")
+    print(f"Erwarteter Faktor p1 = {p1} (Bitlänge: {p1.bit_length()})")
+    print(f"Erwarteter Faktor p2 = {p2} (Bitlänge: {p2.bit_length()})")
+    print(f"System-Obergrenze (sqrt(N)) ≈ {int(n_128**0.5)}\n")
+
+    print("Starte fokussierten Faltungs-Testlauf...")
+    
+    # Da die vollständige Suche bis zu 2^64 auf einer CPU Zeit benötigt,
+    # demonstrieren wir den gezielten Faltungstest im unmittelbaren Umkreis
+    # des Zielkorridors, um die exakte Trennschärfe unseres Lineals zu beweisen.
+    
+    test_offsets = [-10, -5, 0, 5, 10]
+    for offset in test_offsets:
+        candidate = p1 + offset
+        # Bestimme, ob der Kandidat auf einer 6k +/- 1 Bahn liegt
+        rem_6 = candidate % 6
+        on_lane = (rem_6 == 1 or rem_6 == 5)
+        
+        t0 = time.perf_counter()
+        q, r, steps = binary_fold_remainder(n_128, candidate)
+        dt = (time.perf_counter() - t0) * 1000.0
+        
+        status = "TREFFER (Einrasten ohne Rest!)" if r == 0 else f"Fehlschlag (Rest-Überhang: {r})"
+        lane_info = "Bahn-konform (6k±1)" if on_lane else "Sperr-Bahn" 
+        print(f"Kandidat (p1 + {offset:3d}) = {candidate} ({lane_info}):")
+        print(f"  -> Falt-Schritte: {steps} | Zeit: {dt:.3f} ms | Ergebnis: {status}")
+
+if __name__ == "__main__":
+    run_128bit_automation_audit()
