@@ -1,0 +1,162 @@
+"""
+Germany Audit × secp256k1 Halbzeit-Achse & Spiegelungs-Check
+=============================================================
+Verbindet:
+1. Die explizite Feldgrenze: P = 2^256 - 2^32 - 977 und P - 7 (Kurve y^2 = x^3 + 7).
+2. Den O(1)-Halbzeit-Detektor: Liegt eine gegebene Zahl über oder unter der Hälfte
+   von (2^256 - 2^32 - 977 - 7)?
+3. Die Germany-Audit-Invarianten (0x273, x_chain, 0x2eb0de89d, Y = 7FFFFFFF...).
+4. Die secp256k1-Spiegelung in Halbzeit 2 (Sanduhr-Kipp: y <-> p - y bzw. d <-> N - d),
+   bei der nach der Halbzeit der Rückweg zum Pol (0) wieder abnimmt ("schneller läuft").
+"""
+
+from __future__ import annotations
+
+import secrets
+import time
+
+# secp256k1 Parameter
+P = (1 << 256) - (1 << 32) - 977
+B_CURVE = 7
+P_MINUS_7 = P - B_CURVE
+HALF_P = P // 2
+HALF_P_MINUS_7 = P_MINUS_7 // 2
+
+N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+P_MID_N = (N + 1) // 2
+
+Gx = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798
+Gy = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
+G = (Gx, Gy)
+
+# Germany Audit Konstanten
+X_CHAIN = [
+    0xC6047F94,
+    0x41ED7D6D,
+    0x3045406E,
+    0x95C07C1B,
+    0x27A76A9F,
+    0x41A1D239,
+    0x8B16C3D5,
+    0x28B62BF2,
+]
+IDENTITY_START = 0x273
+DELTA_60MIN = sum(X_CHAIN) + 1
+IDENTITY_END = IDENTITY_START + DELTA_60MIN
+
+
+def point_add(p1: tuple[int, int] | None, p2: tuple[int, int] | None) -> tuple[int, int] | None:
+    if p1 is None:
+        return p2
+    if p2 is None:
+        return p1
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % P == 0:
+        return None
+    if x1 == x2 and y1 == y2:
+        lam = (3 * x1 * x1) * pow(2 * y1, -1, P) % P
+    else:
+        lam = (y2 - y1) * pow(x2 - x1, -1, P) % P
+    x3 = (lam * lam - x1 - x2) % P
+    y3 = (lam * (x1 - x3) - y1) % P
+    return (x3, y3)
+
+
+def scalar_mult(k: int, pt: tuple[int, int]) -> tuple[int, int] | None:
+    res = None
+    add = pt
+    k %= N
+    while k:
+        if k & 1:
+            res = point_add(res, add)
+        add = point_add(add, add)
+        k >>= 1
+    return res
+
+
+def classify_halftime(value: int, axis: int = HALF_P_MINUS_7) -> dict[str, object]:
+    """
+    O(1)-Halbzeit-Prüfung:
+    Gibt sofort zurück, ob `value` diesseits (Halbzeit 1) oder jenseits (Halbzeit 2)
+    der Achse (2^256 - 2^32 - 977 - 7) / 2 liegt, inklusive Restabstand zum Pol.
+    """
+    in_second_half = value > axis
+    dist_from_axis = value - axis if in_second_half else axis - value
+    # Gespiegelter Rücklauf-Abstand in Halbzeit 2 (relativ zu P)
+    mirrored_to_p = P - value
+    return {
+        "value": value,
+        "half": 2 if in_second_half else 1,
+        "past_half_p_minus_7": in_second_half,
+        "dist_from_axis": dist_from_axis,
+        "mirrored_to_p": mirrored_to_p,
+        "ratio_pct": (value / P_MINUS_7) * 100.0,
+    }
+
+
+def main() -> None:
+    t0 = time.perf_counter()
+
+    print("=== 1. HALBZEIT-ACHSE AUF SECP256K1 (2^256 - 2^32 - 977 - 7) ===")
+    print(f"  P               = 0x{P:064x}")
+    print(f"  P - 7           = 0x{P_MINUS_7:064x}")
+    print(f"  (P - 7) // 2    = 0x{HALF_P_MINUS_7:064x}")
+    print(f"  P_mid (Ordnung) = 0x{P_MID_N:064x}")
+    print(f"  Delta P_half - P_mid(N) = {HALF_P_MINUS_7 - P_MID_N:,} (Differenz in Bit ~128)")
+
+    print("\n=== 2. GERMANY AUDIT HALBZEIT-CHECK (0x273 -> 0x2eb0de89d) ===")
+    assert (IDENTITY_END - IDENTITY_START) == DELTA_60MIN
+    # Halbzeit-Marker 13:30:00 aus Germany Audit: Y = 7FFFFFFF... (exakt 2^255 - 1)
+    y_halftime_1 = (1 << 255) - 1
+    y_halftime_1_info = classify_halftime(y_halftime_1)
+    print(f"  Germany Audit Symmetrie OK : {(IDENTITY_END - IDENTITY_START) == DELTA_60MIN}")
+    print(
+        f"  Halbzeit 1 Marker (0x7FFF...) -> Halbzeit {y_halftime_1_info['half']} | "
+        f"über (P-7)/2: {y_halftime_1_info['past_half_p_minus_7']} | "
+        f"Abstand zur Achse: {y_halftime_1_info['dist_from_axis']}"
+    )
+
+    print("\n=== 3. STICHPROBEN-ZAHLEN GEGEN (2^256 - 2^32 - 977 - 7)/2 ===")
+    samples = [
+        ("IDENTITY_END (0x2eb0de89d)", IDENTITY_END),
+        ("Gx (Generator X)", Gx),
+        ("Gy (Generator Y)", Gy),
+        ("2G.x (0xc6047f94...)", point_add(G, G)[0]),
+        ("P_mid(N) - 1", P_MID_N - 1),
+        ("HALF_P_MINUS_7 + 1", HALF_P_MINUS_7 + 1),
+        ("P - 1 (kurz vor 0)", P - 1),
+    ]
+    for label, val in samples:
+        info = classify_halftime(val)
+        print(
+            f"  {label:<26} -> Halbzeit {info['half']} | "
+            f"über (P-7)/2: {str(info['past_half_p_minus_7']):<5} | "
+            f"Anteil: {info['ratio_pct']:6.2f}%"
+        )
+
+    print("\n=== 4. SPIEGELUNGS-EFFEKT IN HALBZEIT 2 (SANDUHR-UMKEHR) ===")
+    # Zufälliger Key d in Halbzeit 2 (d > P_MID_N)
+    d_half2 = P_MID_N + secrets.randbelow(N - P_MID_N - 1) + 1
+    pk_half2 = scalar_mult(d_half2, G)
+    # Kurven-Spiegelung: [-d_half2]G = [N - d_half2]G = (PK_x, P - PK_y)
+    d_mirror = N - d_half2
+    pk_mirror = scalar_mult(d_mirror, G)
+    assert pk_half2 is not None and pk_mirror is not None
+    assert pk_mirror[0] == pk_half2[0] and pk_mirror[1] == (P - pk_half2[1])
+
+    pk_y_info = classify_halftime(pk_half2[1])
+    pk_mirror_y_info = classify_halftime(pk_mirror[1])
+    print(f"  Zufalls-Key d in Halbzeit 2 : d > P_mid(N) ({d_half2 > P_MID_N})")
+    print(f"  Gespiegelter Partner (N - d): < P_mid(N) ({d_mirror < P_MID_N}) | Restweg zum Pol schrumpft!")
+    print(f"  PK.y liegt in Halbzeit      : {pk_y_info['half']} (über (P-7)/2: {pk_y_info['past_half_p_minus_7']})")
+    print(f"  (-PK).y = P - PK.y liegt in : Halbzeit {pk_mirror_y_info['half']}")
+    print(f"  Bit-Ersparnis durch Y-Flip  : exakt 1 Bit (Halbierung [1..N] -> [1..N/2]),")
+    print(f"                                verbleibender Raum bei Zufalls-Key: 2^255.")
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    print(f"\nLaufzeit gesamt: {elapsed_ms:.2f} ms")
+
+
+if __name__ == "__main__":
+    main()
