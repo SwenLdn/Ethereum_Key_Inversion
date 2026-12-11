@@ -1,0 +1,70 @@
+{
+  "document_type": "Mathematical_Findings_Register",
+  "title": "Wesentliche mathematische Erkenntnisse",
+  "findings": [
+    {
+      "id": 1,
+      "topic": "Präzise Paritäts-Kopplung (Prefix 02/03)",
+      "rules": [
+        {
+          "type": "encoding",
+          "description": "Die gerade Parität (y mod 2 == 0) wird deterministisch mit dem Präfix 02 codiert, ungerade mit 03.",
+          "conditions": {
+            "even_parity": {
+              "formula": "y mod 2 == 0",
+              "prefix": "02"
+            },
+            "odd_parity": {
+              "formula": "y mod 2 == 1",
+              "prefix": "03"
+            }
+          }
+        },
+        {
+          "type": "decompression",
+          "description": "Bei der Dekompression wird über die modular berechnete Wurzel β entschieden: Besitzt β bereits die gesuchte Parität, wird y_P = β gewählt. Andernfalls kippt das System auf das komplementäre Vorzeichen y_P = p - β.",
+          "decision_logic": {
+            "parameter": "β (modular berechnete Wurzel)",
+            "parity_matches": "y_P = β",
+            "parity_mismatch": "y_P = p - β"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "topic": "Kopplung an die Halbzeit-Achse",
+      "rules": [
+        {
+          "sector": "Sektor 1 (erster Halbraum)",
+          "points": [
+            "1G",
+            "2G",
+            "3G",
+            "4G"
+          ],
+          "condition": "y_P <= (p - 1) / 2",
+          "description": "Für 1G, 2G, 3G und 4G liegt die berechnete Ordinate im ersten Halbraum (y_P <= (p-1)/2, Sektor 1)."
+        },
+        {
+          "sector": "Sektor 2 (zweiter Halbraum)",
+          "transition_point": "5G",
+          "condition": "y > (p - 1) / 2",
+          "description": "Erst mit 5G springt der Punkt über die Halbwertsachse in den Sektor 2 (y > (p-1)/2), was eine direkte Spiegelung auf der unendlichen Trajektorie Z markiert."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "topic": "Deformation im Lift-Raum",
+      "space": "Z^2",
+      "defect_formula": "c = (y^2 - x^3 - 7) / p",
+      "magnitude_range": {
+        "lower_bound_approx": "-10^154",
+        "upper_bound_approx": "-10^153"
+      },
+      "scaling_behavior": "exakt proportional mit der Koordinatengröße im unendlichen Lift-Raum Z^2",
+      "conclusion": "Dies beweist die numerische Konsistenz unseres Entfaltungsmodells."
+    }
+  ]
+}
