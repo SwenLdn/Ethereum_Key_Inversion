@@ -1,0 +1,138 @@
+"""
+Modulo-p-Entfaltung v2: SEC 1 v2.0 (Kap. 2.3.3/2.3.4) & Halbzeit-Spiegelung
+=========================================================================
+Erweitert secp256k1_mod_p_lift_audit.py um:
+1. SEC-1-Point-Compression (02 = gerade, 03 = ungerade) nach Kap. 2.3.3
+   und Dekompression (beta vs. p - beta) nach Kap. 2.3.4.
+2. Abgleich der Parität (02/03) gegen die Halbzeit-Achsen (P - 7)//2 und (P - 1)//2
+   entlang der Reihe 1G .. 12G.
+3. Nachweis der exakten Spiegelungs-Invariante auf der Entfaltungs-Steigung dn/dm:
+   dn/dm(x, p - y) ≡ -(dn/dm(x, y)) (mod p), während x und damit der
+   x-Überlaufzähler m unter 02 <-> 03 unverändert bleiben.
+"""
+
+from __future__ import annotations
+
+P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
+HALF_P = (P - 1) // 2
+HALF_P_MINUS_7 = (P - 7) // 2
+GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798
+GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
+
+
+def point_add(
+    p1: tuple[int, int] | None, p2: tuple[int, int] | None
+) -> tuple[int, int] | None:
+    if p1 is None:
+        return p2
+    if p2 is None:
+        return p1
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % P == 0:
+        return None
+    if x1 == x2 and y1 == y2:
+        lam = (3 * x1 * x1 * pow((2 * y1) % P, -1, P)) % P
+    else:
+        lam = ((y2 - y1) * pow((x2 - x1) % P, -1, P)) % P
+    x3 = (lam * lam - x1 - x2) % P
+    y3 = (lam * (x1 - x3) - y1) % P
+    return (x3, y3)
+
+
+def sec1_compress(point: tuple[int, int]) -> bytes:
+    """SEC 1 v2.0 Kap. 2.3.3: 02 (y gerade) oder 03 (y ungerade) + X (32 Byte)."""
+    x, y = point
+    prefix = 0x02 if (y % 2 == 0) else 0x03
+    return bytes([prefix]) + x.to_bytes(32, "big")
+
+
+def sec1_decompress(compressed: bytes) -> tuple[int, int]:
+    """SEC 1 v2.0 Kap. 2.3.4: Rückgewinnung von y über beta = alpha^((p+1)//4) mod p."""
+    assert len(compressed) == 33 and compressed[0] in (0x02, 0x03)
+    y_tilde = compressed[0] & 1
+    x = int.from_bytes(compressed[1:], "big")
+    alpha = (pow(x, 3, P) + 7) % P
+    # Da P ≡ 3 (mod 4) gilt auf secp256k1: beta = alpha^((P + 1)//4) mod P
+    beta = pow(alpha, (P + 1) // 4, P)
+    assert (beta * beta) % P == alpha
+    y = beta if (beta % 2 == y_tilde) else (P - beta)
+    return (x, y)
+
+
+def lift_slope_and_defect(x: int, y: int) -> tuple[int, int]:
+    """Liefert (Kurvendefekt c, Steigung dn/dm mod p)."""
+    c = (y * y - x * x * x - 7) // P
+    slope = (3 * x * x * pow((2 * y) % P, -1, P)) % P
+    return c, slope
+
+
+def main() -> None:
+    print("=== 1. SEC-1-KOMPRESSION (KAP. 2.3.3), HALBZEIT & STEIGUNG dn/dm (1G .. 12G) ===")
+    header = (
+        f"{'Punkt':>5} | {'SEC1':>4} | {'y % 2':>5} | {'Halbzeit(P-7)':>13} | "
+        f"{'Anteil y/P':>10} | {'Partner-SEC1':>12} | {'Partner-HZ':>10} | {'dn/dm + (-dn/dm) mod P':>22}"
+    )
+    print(header)
+    print("-" * len(header))
+
+    cur: tuple[int, int] | None = (GX, GY)
+    points: list[tuple[int, tuple[int, int]]] = []
+    for k in range(1, 13):
+        assert cur is not None
+        points.append((k, cur))
+        comp = sec1_compress(cur)
+        decompressed = sec1_decompress(comp)
+        assert decompressed == cur, f"SEC-1 Roundtrip fehlgeschlagen bei {k}G"
+
+        x, y = cur
+        y_neg = P - y
+        comp_neg = sec1_compress((x, y_neg))
+
+        hz_y = 2 if y > HALF_P_MINUS_7 else 1
+        hz_neg = 2 if y_neg > HALF_P_MINUS_7 else 1
+        assert (hz_y == 1 and hz_neg == 2) or (hz_y == 2 and hz_neg == 1)
+        assert comp[0] != comp_neg[0]
+
+        _, slope_pos = lift_slope_and_defect(x, y)
+        _, slope_neg = lift_slope_and_defect(x, y_neg)
+        sum_mod_p = (slope_pos + slope_neg) % P
+        assert sum_mod_p == 0
+
+        ratio_pct = (y / P) * 100.0
+        print(
+            f"{f'{k}G':>5} | 0x{comp[0]:02x} | {y % 2:>5} | {f'Halbzeit {hz_y}':>13} | "
+            f"{ratio_pct:9.2f}% |         0x{comp_neg[0]:02x} | {f'HZ {hz_neg}':>10} | "
+            f"{sum_mod_p:>22}"
+        )
+        cur = point_add(cur, (GX, GY))
+
+    print("\n=== 2. PARITÄTS- UND HALBZEIT-BILANZ (1G .. 12G) ===")
+    prefixes = [sec1_compress(pt)[0] for _, pt in points]
+    hz_list = [2 if pt[1] > HALF_P_MINUS_7 else 1 for _, pt in points]
+    c02 = prefixes.count(0x02)
+    c03 = prefixes.count(0x03)
+    hz1 = hz_list.count(1)
+    hz2 = hz_list.count(2)
+    switches = sum(1 for a, b in zip(prefixes, prefixes[1:]) if a != b)
+
+    print(f"  Präfix-Folge (02/03) : {' '.join(f'{p:02x}' for p in prefixes)}")
+    print(f"  Halbzeit-Folge       : {' '.join(str(h) for h in hz_list)}")
+    print(f"  Verteilung 02 vs 03  : {c02}× 02 (gerade), {c03}× 03 (ungerade) | Wechsel: {switches}/11")
+    print(f"  Verteilung HZ 1 vs 2 : {hz1}× HZ 1, {hz2}× HZ 2")
+
+    print("\n=== 3. INVARIANZ-BEFUND FÜR DIE MODULO-P-ENTFALTUNG ===")
+    x1, y1 = points[0][1]
+    c_pos, slope_pos = lift_slope_and_defect(x1, y1)
+    c_neg, slope_neg = lift_slope_and_defect(x1, P - y1)
+    print(f"  1G (+Y, 0x{sec1_compress((x1, y1))[0]:02x}) : c = {c_pos:.4e} | dn/dm = 0x{slope_pos:064x}")
+    print(f" -1G (-Y, 0x{sec1_compress((x1, P - y1))[0]:02x}) : c = {c_neg:.4e} | dn/dm = 0x{slope_neg:064x}")
+    print("  Ergebnis:")
+    print("   1. SEC 1 (02/03) spiegelt (y <-> p - y) und dreht sowohl die Halbzeit (1 <-> 2)")
+    print("      als auch exakt das Vorzeichen der Entfaltungs-Steigung dn/dm (mod p).")
+    print("   2. Die x-Koordinate bleibt bei 02 <-> 03 identisch — das 1-Bit-Präfix fixiert")
+    print("      somit den Y-Zweig (beta vs. p - beta), lässt aber den x-Überlaufzähler m offen.")
+
+
+if __name__ == "__main__":
+    main()
