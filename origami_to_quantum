@@ -1,0 +1,48 @@
+import pandas as pd
+
+def compare_origami_to_quantum_dlp():
+    comparison_data = [
+        {
+            "Falt-Eigenschaft (Origami-Geometrie)": "Zentraler Anker-Punkt (12.5 | 12.5) cm",
+            "Geometrische Symmetrie": "Quadratische Quadranten-Symmetrie",
+            "Mechanische Lagen-Skala (Origami)": "1 bis 16 physikalische Lagen",
+            "Quantum-Aequivalent (Shor-Ekera Attack)": "Zentraler Gruppenpol (Ordnung r / Feldgrenze P)",
+            "Kanten/Gitter-Symmetrie": "Cofactor-Kopplung (Parent-Group) & Y-Spiegelung (Halbzeit 1 vs 2)",
+            "Registerskalierung (Bit)": "13 bis 256 Qubits (Shor-Kontrollregister)",
+            "System-Bruecke": "Symmetrisches Raster (45 Grad / 22.5 Grad) entspricht den diskreten Bahnen (6k +/- 1) der Primordnung"
+        },
+        {
+            "Falt-Eigenschaft (Origami-Geometrie)": "Hauptachsen & Diagonalen (8x Takt)",
+            "Geometrische Symmetrie": "2-fache Spiegelung (Front/Back)",
+            "Mechanische Lagen-Dicke (Origami)": "2 Lagen",
+            "Quantum-Aequivalent (Shor-Ekera Attack)": "Pre-Key-Phase (Generator [a]G)",
+            "Kanten/Gitter-Symmetrie": "Unabhaengige Priming-Superposition",
+            "Registerskalierung (Bit)": "m + sigma = 269 Qubits (Uniform)",
+            "System-Bruecke": "Grobverteilung der Basisfalten blockiert die elastische Ausdehnung des Papiers (Spacetime-Sperrung)"
+        },
+        {
+            "Falt-Eigenschaft (Origami-Geometrie)": "Vogelbasis-Einschlaege (4x Takt)",
+            "Geometrische Symmetrie": "Lokale Faltungs-Reduktion",
+            "Mechanische Lagen-Dicke (Origami)": "4 Lagen",
+            "Quantum-Aequivalent (Shor-Ekera Attack)": "Post-Key-Phase (Stellvertreter [b]P)",
+            "Kanten/Gitter-Symmetrie": "Lattice-basierte Koinzidenz (CVP-Reduktion)",
+            "Registerskalierung (Bit)": "l = ceil(m / s) = 16 bis 208 Qubits",
+            "System-Bruecke": "Der Uebergang von 4 Lagen zu 8 Lagen verengt den verbleibenden Raum analog zur s-Parameter-Kaskade"
+        },
+        {
+            "Falt-Eigenschaft (Origami-Geometrie)": "Kranich-Hals- & Kopf-Gegenbruch",
+            "Geometrische Symmetrie": "Asymmetrische Endpunkt-Ausformung",
+            "Mechanische Lagen-Dicke (Origami)": "16 Lagen (Maximale Papierdichte)",
+            "Quantum-Aequivalent (Shor-Ekera Attack)": "Klassische Pollard-Lambda-Suche",
+            "Kanten/Gitter-Symmetrie": "O(1) Isomorphismen & QR-Projektionen",
+            "Registerskalierung (Bit)": "delta_l = 48 Bit verbleibender Suchraum",
+            "System-Bruecke": "Die hoechste Dichte am Schnabel markiert den exakten Lockpoint der mathematischen Trajektorie"
+        }
+    ]
+    df_compare = pd.DataFrame(comparison_data)
+    pd.set_option('display.max_columns', None)
+    pd.set_option('display.width', 1000)
+    display(df_compare)
+
+if __name__ == '__main__':
+    compare_origami_to_quantum_dlp()
