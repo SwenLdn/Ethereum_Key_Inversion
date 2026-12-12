@@ -1,0 +1,135 @@
+"""
+secp256k1 ECDSA Sign, Key-Recovery (with known k), and Verification
+Pure Integer Arithmetic (+, -, *, //, %) — Strictly Decimal & Binary (Zero Hex).
+"""
+
+# ---------------------------------------------------------------------------
+# secp256k1 Systemkonstanten (reine Dezimalzahlen, kein Hex)
+# ---------------------------------------------------------------------------
+P_FIELD = 115792089237316195423570985008687907853269984665640564039457584007908834671663
+N_ORDER = 115792089237316195423570985008687907852837564279074904382605163141518161494337
+GX = 55066263022277343669578718895168534326250603453777594175500187360389116729240
+GY = 32670510020758816978083085130507043184471273380659243275938904335757337482424
+G = (GX, GY)
+
+
+def inv_mod(val: int, mod: int) -> int:
+    """Modulare Inverse ueber Erweiterten Euklid (nur //, %, *, -)."""
+    val %= mod
+    if val == 0:
+        raise ZeroDivisionError("Division durch 0 nicht definiert")
+    lm, hm = 1, 0
+    low, high = val, mod
+    while low > 1:
+        q = high // low
+        nm = hm - lm * q
+        new = high - low * q
+        lm, hm = nm, lm
+        low, high = new, low
+    return lm % mod
+
+
+def pt_add(p1: tuple[int, int] | None, p2: tuple[int, int] | None) -> tuple[int, int] | None:
+    if p1 is None:
+        return p2
+    if p2 is None:
+        return p1
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % P_FIELD == 0:
+        return None
+    if p1 == p2:
+        lam = (3 * x1 * x1 * inv_mod(2 * y1, P_FIELD)) % P_FIELD
+    else:
+        lam = ((y2 - y1) * inv_mod(x2 - x1, P_FIELD)) % P_FIELD
+    x3 = (lam * lam - x1 - x2) % P_FIELD
+    y3 = (lam * (x1 - x3) - y1) % P_FIELD
+    return (x3, y3)
+
+
+def pt_mul(k: int, point: tuple[int, int] | None) -> tuple[int, int] | None:
+    k %= N_ORDER
+    res = None
+    addend = point
+    while k > 0:
+        if k & 1:
+            res = pt_add(res, addend)
+        addend = pt_add(addend, addend)
+        k >>= 1
+    return res
+
+
+def format_bin_256(val: int) -> str:
+    """Formatiert eine 256-Bit-Zahl als 8 Gruppen zu je 32 Bit (ohne Hex)."""
+    bits = f"{val:0256b}"
+    blocks_32 = [bits[i : i + 32] for i in range(0, 256, 32)]
+    ones = bits.count("1")
+    lines = [
+        f"  BIN [Bit {255 - i * 32:3d}..{224 - i * 32:3d}]: "
+        + " ".join(b[j : j + 8] for j in range(0, 32, 8))
+        for i, b in enumerate(blocks_32)
+    ]
+    lines.append(f"  1-Bits: {ones} / 256 | 0-Bits: {256 - ones} / 256")
+    return "\n".join(lines)
+
+
+def print_value(label: str, val: int) -> None:
+    print(f"{label} (DEZ): {val}")
+    print(format_bin_256(val))
+
+
+def main() -> None:
+    # -----------------------------------------------------------------------
+    # TEIL 1: Menschlich direkt nachrechenbares Klein-Beispiel (mod 17, n = 23)
+    # -----------------------------------------------------------------------
+    n_toy, d_toy, k_toy, z_toy, r_toy, s_toy = 23, 3, 5, 7, 11, 8
+    r_toy_inv = inv_mod(r_toy, n_toy)
+    d_toy_rec = (r_toy_inv * (s_toy * k_toy - z_toy)) % n_toy
+
+    print("=== 1. KLEIN-BEISPIEL ZUM MITRECHNEN (n = 23) ===")
+    print(f"Gegeben : z = {z_toy}, r = {r_toy}, s = {s_toy}, k = {k_toy}")
+    print(f"Formel  : d = r^-1 * (s * k - z) mod {n_toy}")
+    print(f"Schritt : r^-1 mod {n_toy} = {r_toy_inv} | (s * k - z) = {s_toy * k_toy - z_toy}")
+    print(f"Ergebnis: d_recovered = {d_toy_rec} (Match mit d_true={d_toy}: {d_toy_rec == d_toy})")
+    print(f"Binaer  : d = {d_toy_rec:08b} | k = {k_toy:08b} | r = {r_toy:08b} | s = {s_toy:08b}\n")
+
+    # -----------------------------------------------------------------------
+    # TEIL 2: Vollstaendiges 256-Bit secp256k1 (nur Dezimal & Binaer)
+    # -----------------------------------------------------------------------
+    d_true = 72049566789223269615991498324674623169230986609532268292668721445067238360423
+    k_leak = 40753986004990410378050665675506842084311687801313912397321382846399416391014
+    z_tx   = 19634184309522822982416032394559938134074592079499068737633843949833054002458
+
+    Q = pt_mul(d_true, G)
+    assert Q is not None
+
+    R = pt_mul(k_leak, G)
+    assert R is not None
+    r_sig = R[0] % N_ORDER
+
+    k_inv = inv_mod(k_leak, N_ORDER)
+    s_sig = (k_inv * (z_tx + r_sig * d_true)) % N_ORDER
+
+    r_inv = inv_mod(r_sig, N_ORDER)
+    d_recovered = (r_inv * (s_sig * k_leak - z_tx)) % N_ORDER
+
+    w = inv_mod(s_sig, N_ORDER)
+    u1 = (z_tx * w) % N_ORDER
+    u2 = (r_sig * w) % N_ORDER
+    P_ver = pt_add(pt_mul(u1, G), pt_mul(u2, Q))
+    assert P_ver is not None
+    ecdsa_valid = (P_ver[0] % N_ORDER) == r_sig
+
+    print("=== 2. SECP256K1 RECOVERY & VERIFIKATION (REIN DEZIMAL & BINAER) ===")
+    print_value("Public Key Q.x", Q[0])
+    print_value("Public Key Q.y", Q[1])
+    print_value("R.x (r_sig)   ", r_sig)
+    print_value("s_sig         ", s_sig)
+    print_value("d_recovered   ", d_recovered)
+    print(f"\nd_recovered == d_true : {d_recovered == d_true}")
+    print(f"P_ver.x mod N (DEZ)   : {P_ver[0] % N_ORDER}")
+    print(f"ECDSA verify          : {ecdsa_valid}")
+
+
+if __name__ == "__main__":
+    main()
