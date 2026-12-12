@@ -1,0 +1,87 @@
+import math
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+class ParadoxAttackModel:
+    """
+    Modelliert die physikalischen und technologischen Widersprüche
+    des Shor-Ekerå-Parallelisierungs-Papers (Dezember 2026).
+    """
+    def __init__(self):
+        self.m = 256  # secp256k1 Bitlänge
+        
+    def calculate_paradox_metrics(self):
+        # Datenstruktur für den direkten Vergleich der Hürden
+        data = [
+            {
+                "Szenario": "1. Einzelmaschine (Baseline)",
+                "Maschinen": 1,
+                "Online-WPAs": 13,
+                "Gesamt-WPAs (Flotte)": 29,
+                "Hardware-Kopplung": "Keine (Lokal)",
+                "Technologische Blockade": "Reine Skalierung (Erfordert ~1450 logische Qubits)",
+                "Wissenschaftliche Kritik": "Ehrliche Baseline. Benötigt jedoch lange Online-Zeit nach Transaktions-Sichtung."
+            },
+            {
+                "Szenario": "2. Independent Priming (Paper)",
+                "Maschinen": 37,
+                "Online-WPAs": 1, 
+                "Gesamt-WPAs (Flotte)": 629,
+                "Hardware-Kopplung": "Klassisches Netzwerk",
+                "Technologische Blockade": "Extreme Multiplikation der physischen Qubit-Ressourcen (37x) & LLL-CVP Limitierung",
+                "Wissenschaftliche Kritik": "Verschiebt das Problem auf 37 separate Quantencomputer. Erzeugt 21x mehr physikalische Arbeit."
+            },
+            {
+                "Szenario": "3. Cloned Priming (Paper)",
+                "Maschinen": 13,
+                "Online-WPAs": 1,
+                "Gesamt-WPAs (Flotte)": 41,
+                "Hardware-Kopplung": "Transversales CNOT-Netzwerk",
+                "Technologische Blockade": "Nicht-existente kohärente Quanten-Glasfaser-Verschränkung zwischen separaten Kryostaten",
+                "Wissenschaftliche Kritik": "Definiert eine Lösung unter der Annahme, dass die ungelöste Kernhürde bereits gelöst sei."
+            }
+        ]
+        return pd.DataFrame(data)
+
+    def plot_work_multiplication(self, df):
+        plt.style.use('seaborn-v0_8-whitegrid' if 'seaborn-v0_8-whitegrid' in plt.style.available else 'default')
+        fig, ax = plt.subplots(figsize=(10, 5))
+        
+        scenarios = df["Szenario"]
+        work = df["Gesamt-WPAs (Flotte)"]
+        machines = df["Maschinen"]
+        
+        color_map = ["#777777", "#D9534F", "#5BC0DE"]
+        
+        bars = ax.bar(scenarios, work, color=color_map, width=0.5, edgecolor='black', zorder=3)
+        ax.set_ylabel("Gesamte Rechenarbeit (Äquivalente WPAs across Fleet)", fontsize=11, fontweight='bold')
+        ax.set_title("Das Effizienz-Paradoxon des Independent Priming", fontsize=13, fontweight='bold', pad=15)
+        
+        # Annotate values
+        for bar in bars:
+            height = bar.get_height()
+            ax.annotate(f'{int(height)} WPAs',
+                        xy=(bar.get_x() + bar.get_width() / 2, height),
+                        xytext=(0, 3),  # 3 points vertical offset
+                        textcoords="offset points",
+                        ha='center', va='bottom', fontweight='bold')
+            
+        # Zweite Y-Achse für die Anzahl der benötigten Maschinen
+        ax2 = ax.twinx()
+        ax2.plot(scenarios, machines, color="#F0AD4E", marker="o", markersize=8, linewidth=2, label="Anzahl Maschinen", zorder=4)
+        ax2.set_ylabel("Anzahl benötigter Quantencomputer (Flottengröße)", color="#F0AD4E", fontsize=11, fontweight='bold')
+        ax2.tick_params(axis='y', labelcolor="#F0AD4E")
+        ax2.grid(False)
+        
+        plt.tight_layout()
+        plt.show()
+
+# Instanziierung und Ausgabe des Audits
+p_model = ParadoxAttackModel()
+df_paradox = p_model.calculate_paradox_metrics()
+
+pd.set_option('display.max_columns', None)
+pd.set_option('display.width', 1000)
+display(df_paradox)
+p_model.plot_work_multiplication(df_paradox)
