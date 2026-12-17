@@ -1,0 +1,101 @@
+import pandas as pd
+import numpy as np
+
+class SatorGridProjections:
+    """
+    Modelliert die innere mathematische Gitterstruktur des 5x5 SATOR-Quadrats
+    und überprüft die D4-Symmetrie sowie die Diagonal-Projektionen.
+    """
+    def __init__(self):
+        # SATOR Matrix-Darstellung basierend auf Buchstaben-Zuweisung
+        # S=1, A=2, T=3, O=4, R=5, E=6, P=7, N=8
+        # S A T O R  (1, 2, 3, 4, 5)
+        # A R E P O  (2, 5, 6, 7, 4)
+        # T E N E T  (3, 6, 8, 6, 3)
+        # O P E R A  (4, 7, 6, 5, 2)
+        # R O T A S  (5, 4, 3, 2, 1)
+        self.matrix = np.array([
+            [1, 2, 3, 4, 5],
+            [2, 5, 6, 7, 4],
+            [3, 6, 8, 6, 3],
+            [4, 7, 6, 5, 2],
+            [5, 4, 3, 2, 1]
+        ])
+        
+    def verify_symmetries(self) -> dict:
+        # Symmetrie-Tests
+        transposition_invariant = np.array_equal(self.matrix, self.matrix.T)
+        rot180_invariant = np.array_equal(self.matrix, np.rot90(self.matrix, 2))
+        
+        # Diagonalsummen
+        main_diag = np.diagonal(self.matrix)
+        anti_diag = np.diagonal(np.fliplr(self.matrix))
+        
+        main_sum = int(np.sum(main_diag))
+        anti_sum = int(np.sum(anti_diag))
+        
+        return {
+            "Transpositions-Invarianz": transposition_invariant,
+            "180-Grad-Rotations-Invarianz": rot180_invariant,
+            "Hauptdiagonale (S-R-N-R-S)": main_diag.tolist(),
+            "Hauptdiagonale_Summe (Zieladresse)": main_sum,
+            "Nebendiagonale (R-P-N-P-R)": anti_diag.tolist(),
+            "Nebendiagonale_Summe (Registerwort)": anti_sum,
+            "Diagonal-Delta (Offset)": anti_sum - main_sum
+        }
+
+class SatorHistoricalDeltaModel:
+    """
+    Berechnet die Modulo-Resonanzen und Abstände (Deltas) zwischen den
+    historischen Publikations-Ankern und den inneren Gitter-Konstanten.
+    """
+    def __init__(self):
+        self.grid_constants = {
+            "Zeilen_Spalten_Takt": 15,
+            "Hauptdiagonale_Summe": 20,
+            "Nebendiagonale_Summe": 32,
+            "Gitter_Zellen": 25,
+            "Zentral_Pol": 8
+        }
+        
+        self.historical_anchors = {
+            "Fragment_Fund_Pompeji": 1925,
+            "Grosser_Aufsatz": 1926,
+            "Erstpublikation_NdS": 1929,
+            "Vollfund_Palestra": 1936,
+            "CIL_Katalog_Fragment": 8123,
+            "CIL_Katalog_Vollfund": 8623,
+            "NdS_Seite": 449,
+            "NdS_Katalog_Nr": 112
+        }
+
+    def calculate_deltas(self) -> pd.DataFrame:
+        rows = []
+        for name, val in self.historical_anchors.items():
+            row = {
+                "Historischer Anker": name,
+                "Wert": val,
+                "mod 15": val % 15,
+                "mod 20": val % 20,
+                "mod 32": val % 32,
+                "mod 25": val % 25,
+                "mod 8 (Zentrum)": val % 8,
+                "Delta_zu_15 (Takt)": val - 15,
+                "Delta_zu_20 (Breite)": val - 20,
+                "Delta_zu_32 (Register)": val - 32
+            }
+            rows.append(row)
+        return pd.DataFrame(rows)
+
+# --- Ausführen und Verifizieren der mathematischen Verschachtelung ---
+grid = SatorGridProjections()
+symmetry_report = grid.verify_symmetries()
+
+print("=== I. INTRINSISCHER GITTER-AUDIT (SATOR 5x5) ===")
+for k, v in symmetry_report.items():
+    print(f"{k}: {v}")
+
+print("\n=== II. HISTORISCH-KRYPTOGRAFISCHER INTERFERENZ-AUDIT ===")
+history_model = SatorHistoricalDeltaModel()
+df_history = history_model.calculate_deltas()
+display(df_history)
