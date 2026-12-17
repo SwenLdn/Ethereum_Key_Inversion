@@ -1,0 +1,436 @@
+{
+  "titel": "SATOR 5x5 Symmetrie- & Historische Delta-Referenz",
+  "beschreibung": "Verbindung der diskreten 5x5-SATOR-Gitterstruktur (8 eindeutige Werte, Zentrum 8/'N', Zeilensumme 15, Diagonalen 20/32) mit öffentlich nachprüfbaren historischen Publikationsankern aus Pompeji (1925/1929/1936, NdS, CIL IV, Grosser 1926).",
+  "sator_5x5_matrix": {
+    "buchstaben_gitter": [
+      [
+        "S",
+        "A",
+        "T",
+        "O",
+        "R"
+      ],
+      [
+        "A",
+        "R",
+        "E",
+        "P",
+        "O"
+      ],
+      [
+        "T",
+        "E",
+        "N",
+        "E",
+        "T"
+      ],
+      [
+        "O",
+        "P",
+        "E",
+        "R",
+        "A"
+      ],
+      [
+        "R",
+        "O",
+        "T",
+        "A",
+        "S"
+      ]
+    ],
+    "zahlen_gitter": [
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        2,
+        5,
+        6,
+        7,
+        4
+      ],
+      [
+        3,
+        6,
+        8,
+        6,
+        3
+      ],
+      [
+        4,
+        7,
+        6,
+        5,
+        2
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1
+      ]
+    ],
+    "eindeutige_werte_anzahl": 8,
+    "werte_verteilung": {
+      "1": 2,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 2,
+      "8": 1
+    },
+    "zentrum": {
+      "koordinaten": [
+        2,
+        2
+      ],
+      "buchstabe": "N",
+      "wert": 8,
+      "vorkommen": 1,
+      "analogon_11x11": "ID 61 at (5,5)"
+    },
+    "invarianzen": {
+      "buchstaben_transposition": true,
+      "buchstaben_180_grad": true,
+      "zahlen_transposition": true,
+      "zahlen_180_grad": true
+    },
+    "summen_und_projektionen": {
+      "zeilensummen": [
+        15,
+        24,
+        26,
+        24,
+        15
+      ],
+      "spaltensummen": [
+        15,
+        24,
+        26,
+        24,
+        15
+      ],
+      "hauptdiagonale_werte": [
+        1,
+        5,
+        8,
+        5,
+        1
+      ],
+      "hauptdiagonale_summe": 20,
+      "nebendiagonale_werte": [
+        5,
+        7,
+        8,
+        7,
+        5
+      ],
+      "nebendiagonale_summe": 32,
+      "projektions_differenz_32_minus_20": 12,
+      "ethereum_offset_entsprechung": "[12:] (32-Byte-Hash auf 20-Byte-Adresse)"
+    }
+  },
+  "interne_historische_deltas": [
+    {
+      "referenz": "Publikations-Delta (1929 - 1925)",
+      "wert": 4,
+      "mod_15": 4,
+      "mod_20": 4,
+      "mod_32": 4,
+      "mod_25": 4,
+      "delta_zu_15": -11,
+      "delta_zu_20": -16,
+      "delta_zu_32": -28
+    },
+    {
+      "referenz": "Fund-Delta (1936 - 1925)",
+      "wert": 11,
+      "mod_15": 11,
+      "mod_20": 11,
+      "mod_32": 11,
+      "mod_25": 11,
+      "delta_zu_15": -4,
+      "delta_zu_20": -9,
+      "delta_zu_32": -21
+    },
+    {
+      "referenz": "NdS-Publikations-Delta (1936 - 1929)",
+      "wert": 7,
+      "mod_15": 7,
+      "mod_20": 7,
+      "mod_32": 7,
+      "mod_25": 7,
+      "delta_zu_15": -8,
+      "delta_zu_20": -13,
+      "delta_zu_32": -25
+    },
+    {
+      "referenz": "Grosser-zu-Vollfund-Delta (1936 - 1926)",
+      "wert": 10,
+      "mod_15": 10,
+      "mod_20": 10,
+      "mod_32": 10,
+      "mod_25": 10,
+      "delta_zu_15": -5,
+      "delta_zu_20": -10,
+      "delta_zu_32": -22
+    },
+    {
+      "referenz": "Datierungs-Spanne Fragment (79 - 50)",
+      "wert": 29,
+      "mod_15": 14,
+      "mod_20": 9,
+      "mod_32": 29,
+      "mod_25": 4,
+      "delta_zu_15": 14,
+      "delta_zu_20": 9,
+      "delta_zu_32": -3
+    },
+    {
+      "referenz": "CIL-Katalog-Delta (8623 - 8123)",
+      "wert": 500,
+      "mod_15": 5,
+      "mod_20": 0,
+      "mod_32": 20,
+      "mod_25": 0,
+      "delta_zu_15": 485,
+      "delta_zu_20": 480,
+      "delta_zu_32": 468
+    },
+    {
+      "referenz": "Grosser-Seitenumfang (169 - 165 + 1)",
+      "wert": 5,
+      "mod_15": 5,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_25": 5,
+      "delta_zu_15": -10,
+      "delta_zu_20": -15,
+      "delta_zu_32": -27
+    },
+    {
+      "referenz": "Grosser-Seitendelta (169 - 165)",
+      "wert": 4,
+      "mod_15": 4,
+      "mod_20": 4,
+      "mod_32": 4,
+      "mod_25": 4,
+      "delta_zu_15": -11,
+      "delta_zu_20": -16,
+      "delta_zu_32": -28
+    },
+    {
+      "referenz": "NdS-Seite minus Nr. (449 - 112)",
+      "wert": 337,
+      "mod_15": 7,
+      "mod_20": 17,
+      "mod_32": 17,
+      "mod_25": 12,
+      "delta_zu_15": 322,
+      "delta_zu_20": 317,
+      "delta_zu_32": 305
+    }
+  ],
+  "externe_publikations_anker": [
+    {
+      "anker": "Fundjahr Fragment (Pompeji)",
+      "wert": 1925,
+      "quelle_notiz": "Haus des Publius Paquius Proculus; Ausgrabung unter Amedeo Maiuri / Matteo Della Corte",
+      "mod_15": 5,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_8": 5,
+      "delta_zu_15": 1910,
+      "delta_zu_20": 1905,
+      "delta_zu_32": 1893
+    },
+    {
+      "anker": "Erstpublikation NdS (Della Corte)",
+      "wert": 1929,
+      "quelle_notiz": "Notizie degli Scavi di Antichità, Serie 6, Band 5, S. 449, Nr. 112",
+      "mod_15": 9,
+      "mod_20": 9,
+      "mod_32": 9,
+      "mod_8": 1,
+      "delta_zu_15": 1914,
+      "delta_zu_20": 1909,
+      "delta_zu_32": 1897
+    },
+    {
+      "anker": "Grosser-Aufsatz (Archiv f. Religionswiss.)",
+      "wert": 1926,
+      "quelle_notiz": "Felix Grosser, Archiv für Religionswissenschaft, Band 24, S. 165–169",
+      "mod_15": 6,
+      "mod_20": 6,
+      "mod_32": 6,
+      "mod_8": 6,
+      "delta_zu_15": 1911,
+      "delta_zu_20": 1906,
+      "delta_zu_32": 1894
+    },
+    {
+      "anker": "Fund & Publikation Vollständiges Quadrat",
+      "wert": 1936,
+      "quelle_notiz": "Palestra Grande, Pompeji; NdS 1936 / Atti Napoli / CIL IV 8623",
+      "mod_15": 1,
+      "mod_20": 16,
+      "mod_32": 16,
+      "mod_8": 0,
+      "delta_zu_15": 1921,
+      "delta_zu_20": 1916,
+      "delta_zu_32": 1904
+    },
+    {
+      "anker": "Datierung Fragment (Beginn)",
+      "wert": 50,
+      "quelle_notiz": "Untere Datierungsgrenze (50–79 n. Chr.)",
+      "mod_15": 5,
+      "mod_20": 10,
+      "mod_32": 18,
+      "mod_8": 2,
+      "delta_zu_15": 35,
+      "delta_zu_20": 30,
+      "delta_zu_32": 18
+    },
+    {
+      "anker": "Datierung Fragment (Ende)",
+      "wert": 79,
+      "quelle_notiz": "Obere Datierungsgrenze (50–79 n. Chr.)",
+      "mod_15": 4,
+      "mod_20": 19,
+      "mod_32": 15,
+      "mod_8": 7,
+      "delta_zu_15": 64,
+      "delta_zu_20": 59,
+      "delta_zu_32": 47
+    },
+    {
+      "anker": "Erdbeben Pompeji (Terminus ante quem)",
+      "wert": 62,
+      "quelle_notiz": "Palestra-Grande-Quadrat vor dem Erdbeben 62 n. Chr.",
+      "mod_15": 2,
+      "mod_20": 2,
+      "mod_32": 30,
+      "mod_8": 6,
+      "delta_zu_15": 47,
+      "delta_zu_20": 42,
+      "delta_zu_32": 30
+    },
+    {
+      "anker": "NdS 1929 Serie",
+      "wert": 6,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, Serie 6",
+      "mod_15": 6,
+      "mod_20": 6,
+      "mod_32": 6,
+      "mod_8": 6,
+      "delta_zu_15": -9,
+      "delta_zu_20": -14,
+      "delta_zu_32": -26
+    },
+    {
+      "anker": "NdS 1929 Band",
+      "wert": 5,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, Band 5",
+      "mod_15": 5,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_8": 5,
+      "delta_zu_15": -10,
+      "delta_zu_20": -15,
+      "delta_zu_32": -27
+    },
+    {
+      "anker": "NdS 1929 Seite",
+      "wert": 449,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, S. 449",
+      "mod_15": 14,
+      "mod_20": 9,
+      "mod_32": 1,
+      "mod_8": 1,
+      "delta_zu_15": 434,
+      "delta_zu_20": 429,
+      "delta_zu_32": 417
+    },
+    {
+      "anker": "NdS 1929 Katalog-Nr.",
+      "wert": 112,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, Nr. 112",
+      "mod_15": 7,
+      "mod_20": 12,
+      "mod_32": 16,
+      "mod_8": 0,
+      "delta_zu_15": 97,
+      "delta_zu_20": 92,
+      "delta_zu_32": 80
+    },
+    {
+      "anker": "CIL IV Suppl. 3 (Fragment 1925)",
+      "wert": 8123,
+      "quelle_notiz": "Corpus Inscriptionum Latinarum IV, Suppl. 3, Nr. 8123",
+      "mod_15": 8,
+      "mod_20": 3,
+      "mod_32": 27,
+      "mod_8": 3,
+      "delta_zu_15": 8108,
+      "delta_zu_20": 8103,
+      "delta_zu_32": 8091
+    },
+    {
+      "anker": "CIL IV (Palestra Grande 1936)",
+      "wert": 8623,
+      "quelle_notiz": "Corpus Inscriptionum Latinarum IV, Nr. 8623",
+      "mod_15": 13,
+      "mod_20": 3,
+      "mod_32": 15,
+      "mod_8": 7,
+      "delta_zu_15": 8608,
+      "delta_zu_20": 8603,
+      "delta_zu_32": 8591
+    },
+    {
+      "anker": "Archiv f. Religionswiss. Band",
+      "wert": 24,
+      "quelle_notiz": "Felix Grosser 1926, Band 24",
+      "mod_15": 9,
+      "mod_20": 4,
+      "mod_32": 24,
+      "mod_8": 0,
+      "delta_zu_15": 9,
+      "delta_zu_20": 4,
+      "delta_zu_32": -8
+    },
+    {
+      "anker": "Grosser Startseite",
+      "wert": 165,
+      "quelle_notiz": "Felix Grosser 1926, S. 165",
+      "mod_15": 0,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_8": 5,
+      "delta_zu_15": 150,
+      "delta_zu_20": 145,
+      "delta_zu_32": 133
+    },
+    {
+      "anker": "Grosser Endseite",
+      "wert": 169,
+      "quelle_notiz": "Felix Grosser 1926, S. 169",
+      "mod_15": 4,
+      "mod_20": 9,
+      "mod_32": 9,
+      "mod_8": 1,
+      "delta_zu_15": 154,
+      "delta_zu_20": 149,
+      "delta_zu_32": 137
+    }
+  ]
+}
