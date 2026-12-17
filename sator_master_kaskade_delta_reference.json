@@ -1,0 +1,796 @@
+{
+  "titel": "SATOR Master-Referenz: Historische Pompeji-Deltas & 5x5 -> 7x7 -> 11x11 -> SHA-256 Kaskade",
+  "beschreibung": "Zusammenführung der 5x5-SATOR-Symmetrie, des 256/652-Schnitts (Restprofil 13-11-14-11-13 = 62, Diagonalen 10 vs. 32 = 4x8), der öffentlich nachprüfbaren Pompeji-Publikationsanker (1925/1929/1936, NdS, CIL IV, Grosser 1926) und der 3-Ebenen-Kaskade (5x5 -> 7x7 -> 11x11 Mantel um ID 61 -> 64 Runden SHA-256).",
+  "querschnitts_bruecken_historie_zu_kaskade": {
+    "zeit_deltas_als_gitterdimensionen": {
+      "1936_minus_1925": {
+        "wert": 11,
+        "entspricht": "Stufe 3: 11x11-Gitter (121 Felder, Pol ID 61)"
+      },
+      "1936_minus_1929": {
+        "wert": 7,
+        "entspricht": "Stufe 2: 7x7-Gitter (49 Felder, Pol 25)"
+      },
+      "grosser_1926_seitenumfang_165_169": {
+        "wert": 5,
+        "entspricht": "Stufe 1: 5x5-SATOR-Gitter (25 Felder, Pol 13)"
+      }
+    },
+    "erdbeben_pompeji_62_vs_restsumme": {
+      "wert": 62,
+      "quelle": "Terminus ante quem Palestra-Grande-Quadrat (vor 62 n. Chr.)",
+      "gitter_entsprechung": "Exakte Summe der verbleibenden SATOR-Felder nach 256/652-Herausnahme (13+11+14+11+13 = 62)"
+    },
+    "cil_katalog_delta_500": {
+      "wert": 500,
+      "berechnung": "CIL IV 8623 (1936) - CIL IV 8123 (1925)",
+      "gitter_bezug": {
+        "mod_25": 0,
+        "mod_20": 0,
+        "mod_32": 20,
+        "zerlegung": "15 x 32 + 20"
+      }
+    },
+    "register_resonanzen_mod_8_und_mod_32": {
+      "nds_1929_seite_449": {
+        "mod_32": 1,
+        "mod_8": 1
+      },
+      "cil_8623": {
+        "mod_32": 15,
+        "entspricht": "SATOR-Zeilensumme 15"
+      },
+      "archiv_religionswiss_band_24": {
+        "wert": 24,
+        "mod_8": 0,
+        "entspricht": "SATOR-Zeilensumme Zeile 2 & 4"
+      },
+      "vollfund_1936": {
+        "mod_8": 0,
+        "mod_32": 16
+      }
+    }
+  },
+  "sator_5x5_matrix": {
+    "buchstaben_gitter": [
+      [
+        "S",
+        "A",
+        "T",
+        "O",
+        "R"
+      ],
+      [
+        "A",
+        "R",
+        "E",
+        "P",
+        "O"
+      ],
+      [
+        "T",
+        "E",
+        "N",
+        "E",
+        "T"
+      ],
+      [
+        "O",
+        "P",
+        "E",
+        "R",
+        "A"
+      ],
+      [
+        "R",
+        "O",
+        "T",
+        "A",
+        "S"
+      ]
+    ],
+    "zahlen_gitter": [
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        2,
+        5,
+        6,
+        7,
+        4
+      ],
+      [
+        3,
+        6,
+        8,
+        6,
+        3
+      ],
+      [
+        4,
+        7,
+        6,
+        5,
+        2
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1
+      ]
+    ],
+    "eindeutige_werte_anzahl": 8,
+    "werte_verteilung": {
+      "1": 2,
+      "2": 4,
+      "3": 4,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 2,
+      "8": 1
+    },
+    "zentrum": {
+      "koordinaten": [
+        2,
+        2
+      ],
+      "buchstabe": "N",
+      "wert": 8,
+      "vorkommen": 1,
+      "analogon_11x11": "ID 61 at (5,5)"
+    },
+    "invarianzen": {
+      "buchstaben_transposition": true,
+      "buchstaben_180_grad": true,
+      "zahlen_transposition": true,
+      "zahlen_180_grad": true
+    },
+    "summen_und_projektionen": {
+      "zeilensummen": [
+        15,
+        24,
+        26,
+        24,
+        15
+      ],
+      "spaltensummen": [
+        15,
+        24,
+        26,
+        24,
+        15
+      ],
+      "hauptdiagonale_werte": [
+        1,
+        5,
+        8,
+        5,
+        1
+      ],
+      "hauptdiagonale_summe": 20,
+      "nebendiagonale_werte": [
+        5,
+        7,
+        8,
+        7,
+        5
+      ],
+      "nebendiagonale_summe": 32,
+      "projektions_differenz_32_minus_20": 12,
+      "ethereum_offset_entsprechung": "[12:] (32-Byte-Hash auf 20-Byte-Adresse)"
+    }
+  },
+  "herausnahme_256_652_restprofil": {
+    "basis_skala": {
+      "zeilenbasis_5x15": 75,
+      "vier_mal_256": 1024
+    },
+    "zeilenweise_herausnahme": [
+      {
+        "zeile": 1,
+        "original": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "herausgenommen": [
+          2
+        ],
+        "herausgenommen_summe": 2,
+        "verbleibend": [
+          1,
+          3,
+          4,
+          5
+        ],
+        "rest_summe": 13
+      },
+      {
+        "zeile": 2,
+        "original": [
+          2,
+          5,
+          6,
+          7,
+          4
+        ],
+        "herausgenommen": [
+          2,
+          5,
+          6
+        ],
+        "muster": "256",
+        "herausgenommen_summe": 13,
+        "verbleibend": [
+          7,
+          4
+        ],
+        "rest_summe": 11
+      },
+      {
+        "zeile": 3,
+        "original": [
+          3,
+          6,
+          8,
+          6,
+          3
+        ],
+        "herausgenommen": [
+          6,
+          6
+        ],
+        "herausgenommen_summe": 12,
+        "verbleibend": [
+          3,
+          8,
+          3
+        ],
+        "rest_summe": 14
+      },
+      {
+        "zeile": 4,
+        "original": [
+          4,
+          7,
+          6,
+          5,
+          2
+        ],
+        "herausgenommen": [
+          6,
+          5,
+          2
+        ],
+        "muster": "256_gespiegelt_652",
+        "herausgenommen_summe": 13,
+        "verbleibend": [
+          4,
+          7
+        ],
+        "rest_summe": 11
+      },
+      {
+        "zeile": 5,
+        "original": [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "herausgenommen": [
+          2
+        ],
+        "herausgenommen_summe": 2,
+        "verbleibend": [
+          5,
+          4,
+          3,
+          1
+        ],
+        "rest_summe": 13
+      }
+    ],
+    "rest_summen_palindrom": [
+      13,
+      11,
+      14,
+      11,
+      13
+    ],
+    "gesamtsumme_verbleibend": 62,
+    "gesamtsumme_herausgenommen": 42,
+    "gesamtsumme_gitter": 104,
+    "historischer_bezug": "Verbleibende Gesamtsumme 62 entspricht exakt dem Terminus ante quem (Erdbeben Pompeji 62 n. Chr.).",
+    "diagonal_bilanz_nach_schnitt": {
+      "hauptdiagonale_verbleibend": [
+        1,
+        8,
+        1
+      ],
+      "hauptdiagonale_summe_nach_schnitt": 10,
+      "hauptdiagonale_vor_schnitt": 20,
+      "nebendiagonale_unberuehrt": [
+        5,
+        7,
+        8,
+        7,
+        5
+      ],
+      "nebendiagonale_summe": 32,
+      "nebendiagonale_faktorisierung": "4 x 8",
+      "neue_diagonal_spreizung": 22
+    }
+  },
+  "interne_historische_deltas": [
+    {
+      "referenz": "Publikations-Delta (1929 - 1925)",
+      "wert": 4,
+      "mod_15": 4,
+      "mod_20": 4,
+      "mod_32": 4,
+      "mod_25": 4,
+      "delta_zu_15": -11,
+      "delta_zu_20": -16,
+      "delta_zu_32": -28
+    },
+    {
+      "referenz": "Fund-Delta (1936 - 1925)",
+      "wert": 11,
+      "mod_15": 11,
+      "mod_20": 11,
+      "mod_32": 11,
+      "mod_25": 11,
+      "delta_zu_15": -4,
+      "delta_zu_20": -9,
+      "delta_zu_32": -21
+    },
+    {
+      "referenz": "NdS-Publikations-Delta (1936 - 1929)",
+      "wert": 7,
+      "mod_15": 7,
+      "mod_20": 7,
+      "mod_32": 7,
+      "mod_25": 7,
+      "delta_zu_15": -8,
+      "delta_zu_20": -13,
+      "delta_zu_32": -25
+    },
+    {
+      "referenz": "Grosser-zu-Vollfund-Delta (1936 - 1926)",
+      "wert": 10,
+      "mod_15": 10,
+      "mod_20": 10,
+      "mod_32": 10,
+      "mod_25": 10,
+      "delta_zu_15": -5,
+      "delta_zu_20": -10,
+      "delta_zu_32": -22
+    },
+    {
+      "referenz": "Datierungs-Spanne Fragment (79 - 50)",
+      "wert": 29,
+      "mod_15": 14,
+      "mod_20": 9,
+      "mod_32": 29,
+      "mod_25": 4,
+      "delta_zu_15": 14,
+      "delta_zu_20": 9,
+      "delta_zu_32": -3
+    },
+    {
+      "referenz": "CIL-Katalog-Delta (8623 - 8123)",
+      "wert": 500,
+      "mod_15": 5,
+      "mod_20": 0,
+      "mod_32": 20,
+      "mod_25": 0,
+      "delta_zu_15": 485,
+      "delta_zu_20": 480,
+      "delta_zu_32": 468
+    },
+    {
+      "referenz": "Grosser-Seitenumfang (169 - 165 + 1)",
+      "wert": 5,
+      "mod_15": 5,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_25": 5,
+      "delta_zu_15": -10,
+      "delta_zu_20": -15,
+      "delta_zu_32": -27
+    },
+    {
+      "referenz": "Grosser-Seitendelta (169 - 165)",
+      "wert": 4,
+      "mod_15": 4,
+      "mod_20": 4,
+      "mod_32": 4,
+      "mod_25": 4,
+      "delta_zu_15": -11,
+      "delta_zu_20": -16,
+      "delta_zu_32": -28
+    },
+    {
+      "referenz": "NdS-Seite minus Nr. (449 - 112)",
+      "wert": 337,
+      "mod_15": 7,
+      "mod_20": 17,
+      "mod_32": 17,
+      "mod_25": 12,
+      "delta_zu_15": 322,
+      "delta_zu_20": 317,
+      "delta_zu_32": 305
+    }
+  ],
+  "externe_publikations_anker": [
+    {
+      "anker": "Fundjahr Fragment (Pompeji)",
+      "wert": 1925,
+      "quelle_notiz": "Haus des Publius Paquius Proculus; Ausgrabung unter Amedeo Maiuri / Matteo Della Corte",
+      "mod_15": 5,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_8": 5,
+      "delta_zu_15": 1910,
+      "delta_zu_20": 1905,
+      "delta_zu_32": 1893
+    },
+    {
+      "anker": "Erstpublikation NdS (Della Corte)",
+      "wert": 1929,
+      "quelle_notiz": "Notizie degli Scavi di Antichità, Serie 6, Band 5, S. 449, Nr. 112",
+      "mod_15": 9,
+      "mod_20": 9,
+      "mod_32": 9,
+      "mod_8": 1,
+      "delta_zu_15": 1914,
+      "delta_zu_20": 1909,
+      "delta_zu_32": 1897
+    },
+    {
+      "anker": "Grosser-Aufsatz (Archiv f. Religionswiss.)",
+      "wert": 1926,
+      "quelle_notiz": "Felix Grosser, Archiv für Religionswissenschaft, Band 24, S. 165–169",
+      "mod_15": 6,
+      "mod_20": 6,
+      "mod_32": 6,
+      "mod_8": 6,
+      "delta_zu_15": 1911,
+      "delta_zu_20": 1906,
+      "delta_zu_32": 1894
+    },
+    {
+      "anker": "Fund & Publikation Vollständiges Quadrat",
+      "wert": 1936,
+      "quelle_notiz": "Palestra Grande, Pompeji; NdS 1936 / Atti Napoli / CIL IV 8623",
+      "mod_15": 1,
+      "mod_20": 16,
+      "mod_32": 16,
+      "mod_8": 0,
+      "delta_zu_15": 1921,
+      "delta_zu_20": 1916,
+      "delta_zu_32": 1904
+    },
+    {
+      "anker": "Datierung Fragment (Beginn)",
+      "wert": 50,
+      "quelle_notiz": "Untere Datierungsgrenze (50–79 n. Chr.)",
+      "mod_15": 5,
+      "mod_20": 10,
+      "mod_32": 18,
+      "mod_8": 2,
+      "delta_zu_15": 35,
+      "delta_zu_20": 30,
+      "delta_zu_32": 18
+    },
+    {
+      "anker": "Datierung Fragment (Ende)",
+      "wert": 79,
+      "quelle_notiz": "Obere Datierungsgrenze (50–79 n. Chr.)",
+      "mod_15": 4,
+      "mod_20": 19,
+      "mod_32": 15,
+      "mod_8": 7,
+      "delta_zu_15": 64,
+      "delta_zu_20": 59,
+      "delta_zu_32": 47
+    },
+    {
+      "anker": "Erdbeben Pompeji (Terminus ante quem)",
+      "wert": 62,
+      "quelle_notiz": "Palestra-Grande-Quadrat vor dem Erdbeben 62 n. Chr.",
+      "mod_15": 2,
+      "mod_20": 2,
+      "mod_32": 30,
+      "mod_8": 6,
+      "delta_zu_15": 47,
+      "delta_zu_20": 42,
+      "delta_zu_32": 30
+    },
+    {
+      "anker": "NdS 1929 Serie",
+      "wert": 6,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, Serie 6",
+      "mod_15": 6,
+      "mod_20": 6,
+      "mod_32": 6,
+      "mod_8": 6,
+      "delta_zu_15": -9,
+      "delta_zu_20": -14,
+      "delta_zu_32": -26
+    },
+    {
+      "anker": "NdS 1929 Band",
+      "wert": 5,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, Band 5",
+      "mod_15": 5,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_8": 5,
+      "delta_zu_15": -10,
+      "delta_zu_20": -15,
+      "delta_zu_32": -27
+    },
+    {
+      "anker": "NdS 1929 Seite",
+      "wert": 449,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, S. 449",
+      "mod_15": 14,
+      "mod_20": 9,
+      "mod_32": 1,
+      "mod_8": 1,
+      "delta_zu_15": 434,
+      "delta_zu_20": 429,
+      "delta_zu_32": 417
+    },
+    {
+      "anker": "NdS 1929 Katalog-Nr.",
+      "wert": 112,
+      "quelle_notiz": "Notizie degli Scavi di Antichità 1929, Nr. 112",
+      "mod_15": 7,
+      "mod_20": 12,
+      "mod_32": 16,
+      "mod_8": 0,
+      "delta_zu_15": 97,
+      "delta_zu_20": 92,
+      "delta_zu_32": 80
+    },
+    {
+      "anker": "CIL IV Suppl. 3 (Fragment 1925)",
+      "wert": 8123,
+      "quelle_notiz": "Corpus Inscriptionum Latinarum IV, Suppl. 3, Nr. 8123",
+      "mod_15": 8,
+      "mod_20": 3,
+      "mod_32": 27,
+      "mod_8": 3,
+      "delta_zu_15": 8108,
+      "delta_zu_20": 8103,
+      "delta_zu_32": 8091
+    },
+    {
+      "anker": "CIL IV (Palestra Grande 1936)",
+      "wert": 8623,
+      "quelle_notiz": "Corpus Inscriptionum Latinarum IV, Nr. 8623",
+      "mod_15": 13,
+      "mod_20": 3,
+      "mod_32": 15,
+      "mod_8": 7,
+      "delta_zu_15": 8608,
+      "delta_zu_20": 8603,
+      "delta_zu_32": 8591
+    },
+    {
+      "anker": "Archiv f. Religionswiss. Band",
+      "wert": 24,
+      "quelle_notiz": "Felix Grosser 1926, Band 24",
+      "mod_15": 9,
+      "mod_20": 4,
+      "mod_32": 24,
+      "mod_8": 0,
+      "delta_zu_15": 9,
+      "delta_zu_20": 4,
+      "delta_zu_32": -8
+    },
+    {
+      "anker": "Grosser Startseite",
+      "wert": 165,
+      "quelle_notiz": "Felix Grosser 1926, S. 165",
+      "mod_15": 0,
+      "mod_20": 5,
+      "mod_32": 5,
+      "mod_8": 5,
+      "delta_zu_15": 150,
+      "delta_zu_20": 145,
+      "delta_zu_32": 133
+    },
+    {
+      "anker": "Grosser Endseite",
+      "wert": 169,
+      "quelle_notiz": "Felix Grosser 1926, S. 169",
+      "mod_15": 4,
+      "mod_20": 9,
+      "mod_32": 9,
+      "mod_8": 1,
+      "delta_zu_15": 154,
+      "delta_zu_20": 149,
+      "delta_zu_32": 137
+    }
+  ],
+  "kaskade_5_7_11_sha256": {
+    "geschachtelte_ungerade_gitter": [
+      {
+        "stufe": 1,
+        "gitter_typ": "5x5",
+        "ungerade_basis": "4 + 1",
+        "gesamtfelder": 25,
+        "struktur_vorlauf_pol_nachlauf": {
+          "vorlauf": 12,
+          "pol": 1,
+          "nachlauf": 12
+        },
+        "mittelpunkt_id": 13,
+        "abgeschnittene_plus1_randzellen": 9,
+        "verbleibender_gerader_kern": {
+          "dimension": "4x4",
+          "felder": 16
+        }
+      },
+      {
+        "stufe": 2,
+        "gitter_typ": "7x7",
+        "ungerade_basis": "6 + 1",
+        "gesamtfelder": 49,
+        "struktur_vorlauf_pol_nachlauf": {
+          "vorlauf": 24,
+          "pol": 1,
+          "nachlauf": 24
+        },
+        "mittelpunkt_id": 25,
+        "kopplung_zu_stufe_1": "Ende(5x5) == Midpoint(7x7) == 25",
+        "abgeschnittene_plus1_randzellen": 13,
+        "kopplung_rand_zu_stufe_1": "Abgeschnittene Randzellen (13) == Midpoint(5x5)",
+        "verbleibender_gerader_kern": {
+          "dimension": "6x6",
+          "felder": 36
+        }
+      },
+      {
+        "stufe": 3,
+        "gitter_typ": "11x11",
+        "ungerade_basis": "10 + 1",
+        "gesamtfelder": 121,
+        "struktur_vorlauf_pol_nachlauf": {
+          "vorlauf": 60,
+          "pol": 1,
+          "nachlauf": 60
+        },
+        "mittelpunkt_id": 61,
+        "zentrum_koordinaten": {
+          "Y": 5,
+          "X": 5
+        },
+        "abgeschnittene_plus1_randzellen": 21,
+        "verbleibender_gerader_kern": {
+          "dimension": "10x10",
+          "felder": 100
+        }
+      }
+    ],
+    "zentrierte_mantel_schachtelung_um_id_61": {
+      "pol": {
+        "id": 61,
+        "Y": 5,
+        "X": 5
+      },
+      "zentrierter_5x5_kern": {
+        "felder": 25,
+        "zeilen_spalten_bereich": "3..7",
+        "eck_ids": [
+          37,
+          41,
+          81,
+          85
+        ],
+        "zentrum_id": 61
+      },
+      "zentrierter_7x7_kern": {
+        "felder": 49,
+        "zeilen_spalten_bereich": "2..8",
+        "eck_ids": [
+          25,
+          31,
+          91,
+          97
+        ],
+        "zentrum_id": 61
+      },
+      "aeusserer_11x11_mantel_um_7x7": {
+        "zellen_anzahl": 72,
+        "register_faktorisierung": "6 x 12",
+        "skalierung_12x12_halbwelle": 72,
+        "delta_zu_pol_61": 11
+      },
+      "aeusserer_11x11_mantel_um_5x5": {
+        "zellen_anzahl": 96,
+        "register_faktorisierung": [
+          "3 x 32",
+          "8 x 12"
+        ]
+      }
+    },
+    "uebergang_64_runden_sha256": {
+      "takt_gatter_60_61_64": {
+        "vorlauf_nachlauf_um_61": "60 + 1 + 60 = 121",
+        "zeile_6_ende": 66,
+        "zeile_7_start": 67,
+        "sha256_runden": 64,
+        "delta_ueber_pol_61": 3,
+        "abstand_vor_nahtstelle_66": 2
+      },
+      "register_teilung_4plus1_6plus1": {
+        "zustandsregister": "8 (A bis H) x 32 Bit",
+        "hardware_schiene_takte": "8 - 0 - 8 = 16",
+        "gerade_arbeitsbreiten": {
+          "aus_5x5": 16,
+          "aus_7x7": 36
+        },
+        "phasenrest_delta": 1,
+        "diagonalen_7x7": {
+          "haupt": 32,
+          "neben": 64
+        }
+      },
+      "pythagoreisches_gatter": {
+        "katheten": [
+          3,
+          5
+        ],
+        "hypotenuse_quadrat": 34,
+        "resonanz_multiplikator": "2 x 17"
+      },
+      "null_treffer_anker_id_61": {
+        "operation": "A XOR E über 64 Runden",
+        "zentrum_id": 61,
+        "koordinaten": {
+          "Y": 5,
+          "X": 5
+        },
+        "direkte_zentrums_treffer": 0
+      }
+    },
+    "zahlenkette_zusammenfassung": {
+      "5x5": {
+        "felder": 25,
+        "pol": 13,
+        "schnitt": 9
+      },
+      "7x7": {
+        "felder": 49,
+        "pol": 25,
+        "schnitt": 13
+      },
+      "11x11": {
+        "felder": 121,
+        "pol": 61,
+        "schnitt": 21,
+        "mantel_um_7x7": 72
+      },
+      "sha256": {
+        "runden": 64,
+        "korridor": "Pol 61 bis Nahtstelle 66<->67"
+      }
+    }
+  }
+}
