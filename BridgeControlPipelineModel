@@ -1,0 +1,71 @@
+import base64
+
+class BridgeControlPipelineModel:
+    """
+    Formalisiert die funktionale Trennung zwischen:
+    1. Schein-Opazität (Obscurity durch XOR-Maskierung auf der Apple-Inbound-Ebene)
+    2. Echter Kryptografie (Irreversible Signaturen und Chiffrate auf der Proofpoint-Ebene)
+    """
+    def __init__(self):
+        self.xor_key = b"uyfwx06b"
+
+    def analyze_apple_inbound_layer(self, info_b64: str) -> dict:
+        """
+        Rekonstruiert die scheinbar opake Schicht 2 (X-ICL-Info) 
+        mittels statischer 8-Byte-XOR-Dekodierung.
+        """
+        raw = base64.b64decode(info_b64)
+        dec = bytes(b ^ self.xor_key[i % len(self.xor_key)] for i, b in enumerate(raw))
+        plaintext = dec.decode("utf-8", errors="replace")
+        
+        # Parsen der Metadaten
+        metadata = {}
+        for pair in plaintext.split(" "):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                metadata[k] = v
+                
+        return {
+            "Sicherheitstyp": "Schein-Opazität (Obscurity / XOR-Maskierung)",
+            "Schlüssel-Klartext": self.xor_key.decode('utf-8'),
+            "Entschlüsseltes Protokoll": plaintext,
+            "Extrahierte Felder": metadata
+        }
+
+    def analyze_proofpoint_layer(self, authority_info: str) -> dict:
+        """
+        Analysiert die echte kryptografische Ebene (Schicht 3) anhand von Einweg-Hashes.
+        """
+        tokens = authority_info.split(" ")
+        signatures = []
+        for token in tokens:
+            if token.startswith("a="):
+                sig = token.split("=", 1)[1]
+                signatures.append(sig)
+                
+        return {
+            "Sicherheitstyp": "Echte Kryptografie (Irreversible Signaturen)",
+            "Kryptografische Barriere": "Hoch (Einweg-Hashes, mathematisch unumkehrbar)",
+            "Erfasste Signaturen": signatures
+        }
+
+# --- Demonstration des Modells ---
+pipeline = BridgeControlPipelineModel()
+
+# Testdaten
+sample_icl_info = "GAtbRVYDBVFFSlVFSgQEUFUKE0oWX1gHVQoPB0UBAFJbQVVZSgIYU0JZAxNFVFRMGxZLBR1AWhs1HQRZG19bQhMdWxMaHlUNGFkUFEVDQQcbVxESCl5TEDUQBRsXRVJMFhYLVxBVWg1ICgsDCAICTBEbSBQXXRYSAQtbBBVERlBBVwIVVlNZD1UdAkocUhgBGhRGGhFUC15FSVY2LlF4JzI/MiUtdX5QNR0EWRtfW1w="
+sample_authority = "v=2.4 cv=IpOL47/g c=1 sm=1 tr=0 ts=6b24ff7b cx=c_apl:c_pps a=C8PLAnVGRJ9onwbdgvUeOg==:117 a=s5jvgZ67dGcA:10"
+
+apple_result = pipeline.analyze_apple_inbound_layer(sample_icl_info)
+proofpoint_result = pipeline.analyze_proofpoint_layer(sample_authority)
+
+print("=== PIPELINE-ANALYSE: ASYMMETRISCHE BRÜCKENKONTROLLE ===\n")
+print("[1] APPLE-INBOUND-SCHICHT (Maskierte Metadaten)")
+print(f"    Sicherheitsklasse: {apple_result['Sicherheitstyp']}")
+print(f"    XOR-Schlüssel:     {apple_result['Schlüssel-Klartext']}")
+print(f"    Klartext-Daten:    {apple_result['Entschlüsseltes Protokoll']}\n")
+
+print("[2] PROOFPOINT-SCHICHT (Echte Kryptografie)")
+print(f"    Sicherheitsklasse: {proofpoint_result['Sicherheitstyp']}")
+print(f"    Barriere-Level:    {proofpoint_result['Kryptografische Barriere']}")
+print(f"    Signatur-Hashes:   {proofpoint_result['Erfasste Signaturen']}")
