@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""
+Validator and decoder for Apple iCloud X-ICL-* email headers:
+  - X-ICL-Info  : Base64 + repeating 8-byte XOR key ('uyfwx06b')
+  - X-ICL-RepId : UUIDv7 (48-bit millisecond Unix timestamp)
+  - X-ICL-Score : Discrete decimal slot vector (digit alphabet {0, 2, 3, 4})
+"""
+
+import base64
+import datetime
+import re
+import uuid
+from dataclasses import dataclass
+from typing import Optional
+
+XOR_KEY = b"uyfwx06b"
+
+
+@dataclass
+class IclHeaderSample:
+    label: str
+    build: str
+    received_utc: str
+    repid: str
+    score: str
+    info_b64: Optional[str] = None
+
+
+def decode_xicl_info(info_b64: str, key: bytes = XOR_KEY) -> str:
+    """Decode Base64 X-ICL-Info and XOR-decrypt with the repeating 8-byte key."""
+    raw = base64.b64decode(info_b64)
+    dec = bytes(b ^ key[i % len(key)] for i, b in enumerate(raw))
+    return dec.decode("utf-8", errors="replace")
+
+
+def parse_xicl_fields(plaintext: str) -> dict[str, str]:
+    """Extract key=value pairs from decrypted X-ICL-Info plaintext."""
+    fields: dict[str, str] = {}
+    for k, v in re.findall(r"(\w+)=([^\s]+)", plaintext):
+        fields[k] = v
+    return fields
+
+
+def decode_uuidv7_timestamp(repid: str) -> datetime.datetime:
+    """Extract the 48-bit millisecond Unix timestamp from a UUIDv7 X-ICL-RepId."""
+    u = uuid.UUID(repid)
+    if u.version != 7:
+        raise ValueError(f"Expected UUIDv7, got version {u.version}: {repid}")
+    ms = int.from_bytes(u.bytes[:6], "big")
+    return datetime.datetime.fromtimestamp(ms / 1000.0, tz=datetime.timezone.utc)
+
+
+def analyze_score_vectors(samples: list[IclHeaderSample]) -> None:
+    """Validate decoding, timestamp alignment, and discrete digit-slot structure."""
+    print("=== 1. DECODING & CROSS-HEADER CONSISTENCY CHECK ===")
+    for s in samples:
+        ts_repid = decode_uuidv7_timestamp(s.repid)
+        ts_recv = datetime.datetime.fromisoformat(s.received_utc)
+        dt_sec = abs((ts_repid - ts_recv).total_seconds())
+        frac = s.score.split(".")[1]
+
+        if s.info_b64:
+            pt = decode_xicl_info(s.info_b64)
+            fields = parse_xicl_fields(pt)
+            mr_match = "OK" if fields.get("mr") == s.score else f"MISMATCH({fields.get('mr')})"
+            dd = fields.get("dd", "?")
+        else:
+            mr_match = "N/A (no info_b64)"
+            dd = "gmail.com"
+
+        print(
+            f"[OK] {s.label:28s} | build={s.build} | len(frac)={len(frac):2d} "
+            f"| mr==Score: {mr_match:18s} | dd={dd:22s} | dt={dt_sec:.3f}s"
+        )
+
+    print("\n=== 2. DIGIT-SLOT VECTOR VALIDATION ===")
+    all_digits = sorted({ch for s in samples for ch in s.score.split(".")[1]})
+    print(f"Observed digit alphabet across all scores: {all_digits}")
+    assert set(all_digits).issubset({"0", "2", "3", "4"}), f"Unexpected digits: {all_digits}"
+    print("[OK] Alphabet strictly restricted to discrete states {0, 2, 3, 4}.")
+
+    max_len = max(len(s.score.split(".")[1]) for s in samples)
+    invariant_pos = []
+    variable_pos = []
+
+    print("\nSlot breakdown:")
+    for idx in range(max_len):
+        vals = sorted({s.score.split(".")[1][idx] for s in samples if len(s.score.split(".")[1]) > idx})
+        pos_1based = idx + 1
+        kind = "INVARIANT" if len(vals) == 1 else "VARIABLE "
+        if len(vals) == 1:
+            invariant_pos.append(pos_1based)
+        else:
+            variable_pos.append(pos_1based)
+        print(f"  frac[{pos_1based:2d}] | {kind} | values={vals}")
+
+    print(f"\nInvariant fractional positions: {invariant_pos}")
+    print(f"Variable fractional positions : {variable_pos}")
+
+    print("\n=== 3. STRUCTURAL CORRELATION CHECKS ===")
+    for s in samples:
+        frac = s.score.split(".")[1]
+        if s.build.startswith("2642"):
+            assert len(frac) == 11, f"Expected 11 digits for {s.build}, got {len(frac)}"
+        elif s.build.startswith("2644"):
+            assert len(frac) == 12, f"Expected 12 digits for {s.build}, got {len(frac)}"
+
+        if s.info_b64:
+            fields = parse_xicl_fields(decode_xicl_info(s.info_b64))
+            assert fields.get("mr") == s.score
+            if fields.get("dd") == "unknown":
+                assert frac[1] == "2", f"Expected frac[2]=='2' when dd=='unknown', got {frac[1]}"
+            else:
+                assert frac[1] == "3", f"Expected frac[2]=='3' when dd!='unknown', got {frac[1]}"
+
+    print("[OK] Gateway build 2642* -> 11 fractional digits; 2644* -> 12 fractional digits.")
+    print("[OK] frac[2] == '2' iff dd == 'unknown', else '3'.")
+
+
+SAMPLES = [
+    IclHeaderSample(
+        label="TLVWA Thüringen (28.10.2026)",
+        build="2642B150",
+        received_utc="2026-10-28T11:59:49+00:00",
+        repid="01a18261-7e79-763a-8a63-293ee31a7e18",
+        score="2.33303322422",
+        info_b64=(
+            "GAtbRVYDBVFFSlVFSgQEUFUKE0oWX1gHVQoPB0UBD1dbSF9GVgECTERJVlcdVAsvFAsfWjleWEw4EBQfHV5YIgEVEAAZHkIK"
+            "ABwUHhZXUwxbHQNXHlQLFhkPERZWRF4XEAsPGR9VWEwRHEYFGw1FFRAXSAAdQlgHBzkPFBRfQwZbGgkaWFhTDhpEDhIKXVMR"
+            "QUhIAxdCXwwSEEgZHUQWEgELWx8dQlsHBk1XWQxfRAsbHg9ZFlVCQhEdWwMURkEDWw0OAh1CXwwSHAhZHFUWDxwdW0tMUwQE"
+            "RkwFQU4BVwBBTQROGQkDBEBBUxRJAgVTREEEFDhEWhQCGEgDEEVTEBwXARIWHlIHSw=="
+        ),
+    ),
+    IclHeaderSample(
+        label="Deutsche Bank (05.11.2026)",
+        build="2642B156",
+        received_utc="2026-11-05T08:00:16+00:00",
+        repid="01a1aab9-0e33-78db-90b9-1e1c8e30fd24",
+        score="2.33303322422",
+        info_b64=(
+            "GAtbRVYDBVFFSlVFSgQEUFUKE0oWX1gHVQoPB0UBAFJbQVVZSgIYU0JZAxNFVFRMGxZLBR1AWhs1HQRZG19bQhMdWxMaHlUN"
+            "GFkUFEVDQQcbVxESCl5TEDUQBRsXRVJMFhYLVxBVWg1ICgsDCAICTBEbSBQXXRYSAQtbBBVERlBBVwIVVlNZD1UdAkocUhgB"
+            "GhRGGhFUC15FSVY2LlF4JzI/MiUtdX5QNR0EWRtfW1w="
+        ),
+    ),
+    IclHeaderSample(
+        label="Burda Compliance (17.11.2026)",
+        build="2644B172",
+        received_utc="2026-11-17T15:06:41+00:00",
+        repid="01a1ea0b-c508-7e54-aaac-7fd1b03dd941",
+        score="2.333033023320",
+        info_b64=(
+            "GAtbRVYDBVFFSlVHSgMFUEVZFQJFXlkMEFkVHggNA1BbSFZGVgEAW1tIVEJYVVJfNhYLBxRZVwwWHCYVDUJSA1saCRpYVlJf"
+            "FwwUExkeVQ0YWRQURUNBBxtXERIKXlMQNRAFGxdFUkwWFgtXEFVaDUg7IyIoAg5TNixWR0oeWRcBGwkCFlQYEgcWEhIbRF8N"
+            "G1cJAgxcWQ0eVwUYFRBGFgdECxYRXBsFEAsLFhZJWA0HDQ4WAl9YU0RJVEdJAgNMGgwSFRdFWAZbCRQYDFVVFhwWCFkXRUIO"
+            "GhYNWRtfW0IRHVsVDUJSA1saCRpYXV8GSEUgJS5gBFpENCRCQQAPWzdNJUBBAHJaMUBRRzpzA1UxTyI0QAd0UDU/NCEoAg5T"
+            "ODtTTkgJGCYwLDZFQAEYMic2Ilk3ZWIuOjYtWTt/e1w="
+        ),
+    ),
+    IclHeaderSample(
+        label="Google Listserv (24.11.2026)",
+        build="2644B172",
+        received_utc="2026-11-24T07:28:45+00:00",
+        repid="01a20c75-07a1-7f22-b8f8-58d8691294a7",
+        score="2.333033234230",
+        info_b64=(
+            "GAtbRVYDBVFFSlVFSwQEUUVZFQJFXlkMEFkVHggNBFJMV15CVgIEUFtIX0BYVVJfRggiAD5RTjs+OCwiPwN+JzE6LkBIcQVP"
+            "D05NNDx3BSc0N1MzPAV3UVtIIjU4XF8RAQoDBQ4eVA0AFwUSCx5RDRoeChJWU1kPVR8CSh9fWQUZHEgUF10WEBZEFQAdXhgV"
+            "EAsIEgpwXwEZFhMTVlNZD1URAxsXDVsDHBVLBhMBGwREQFFZH19ZBRkcSBQXXRYSAQtbGhlZWk8EEldaHgEPVVseCRgfXFNM"
+            "FhYLVxxUCwUaFgEbHR5VDRhZCx4cDQpSRUlWR0gABlJFSVYTSAVXUBNJUEFJAAYDTRpRNx9fWQUZHEgUF10I"
+        ),
+    ),
+    IclHeaderSample(
+        label="Funke Medien (24.11.2026)",
+        build="2644B172",
+        received_utc="2026-11-24T15:53:37+00:00",
+        repid="01a20e43-3d03-78a2-bfc6-124e7400cbf6",
+        score="2.323033224220",
+        info_b64=(
+            "GAtbRVYDBFFFSlVFSgQEUEVZFQJFXlkMEFkVHggNDlpbTl9ZSgABTEJORhIcDVgNBxwWGwFwUBcbEgMaHVRfBxtXAhJYVlJf"
+            "EwwIHB1dUwYcHAhZHFUWEBZEFQAdXhgVEAsIEgpwXwEZFhMTVlNZD1URAxsXDVsWFEhIEQ1eXQcYHAIeHV4YBhBZFgMKDVsW"
+            "FEhIEQ1eXQcYHAIeHV4YBhBZAhNFRVgJGxYRGVhdXwZIRVdDQAYGUkFOVU5WBA9bQ09IRk8JA1dGTFBGTAcCUzUcFSUdQFob"
+            "OhcDJzkABBRbHxMZE1VbBxEQAxlWVFNc"
+        ),
+    ),
+    IclHeaderSample(
+        label="Gmail / iPad (18.12.2026)",
+        build="2644B172",
+        received_utc="2026-12-18T09:40:09+00:00",
+        repid="01a28885-f2af-79a7-9245-f91605798829",
+        score="2.333033024230",
+        info_b64=None,
+    ),
+]
+
+
+if __name__ == "__main__":
+    analyze_score_vectors(SAMPLES)
