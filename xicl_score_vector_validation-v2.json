@@ -1,0 +1,147 @@
+{
+  "metadata": {
+    "title": "X-ICL-Score Vector & Header Consistency Validation (v2 - incl. 2024 & 2026 Facebook Historical References)",
+    "reference_url": "https://github.com/SwenLdn/Ethereum_Key_Inversion/tree/main",
+    "xor_key": "uyfwx06b",
+    "sample_count": 8,
+    "time_span_utc": {
+      "earliest": "2024-11-08T15:55:34+00:00",
+      "latest": "2026-12-18T09:40:09+00:00"
+    },
+    "validation_status": "PASSED",
+    "generated_at": "2026-12-22T14:16:22-08:00"
+  },
+  "consistency_check": [
+    {
+      "label": "Facebook Security (08.11.2024)",
+      "gateway_build": "2428B83",
+      "fractional_digits": 11,
+      "x_icl_score": "3.33303303423",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "facebookmail.com",
+      "sender_ip": "69.171.232.150",
+      "x_icl_repid_present": false,
+      "timestamp_delta_seconds": null
+    },
+    {
+      "label": "Facebook Notification (14.03.2026)",
+      "gateway_build": "2606B152",
+      "fractional_digits": 11,
+      "x_icl_score": "2.33303302423",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "facebookmail.com",
+      "sender_ip": "69.171.232.137",
+      "x_icl_repid_present": false,
+      "timestamp_delta_seconds": null
+    },
+    {
+      "label": "TLVWA Thüringen (28.10.2026)",
+      "gateway_build": "2642B150",
+      "fractional_digits": 11,
+      "x_icl_score": "2.33303322422",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "tlvwa.thueringen.de",
+      "sender_ip": "195.191.14.100",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.881
+    },
+    {
+      "label": "Deutsche Bank (05.11.2026)",
+      "gateway_build": "2642B156",
+      "fractional_digits": 11,
+      "x_icl_score": "2.33303322422",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "db.com",
+      "sender_ip": "160.83.22.17",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.947
+    },
+    {
+      "label": "Burda Compliance (17.11.2026)",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.333033023320",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "burda.com",
+      "sender_ip": "52.101.169.125",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 1.312
+    },
+    {
+      "label": "Google Listserv (24.11.2026)",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.333033234230",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "google.com",
+      "sender_ip": "209.85.222.197",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.985
+    },
+    {
+      "label": "Funke Medien (24.11.2026)",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.323033224220",
+      "mr_equals_score": "OK",
+      "dkim_domain_dd": "unknown",
+      "sender_ip": "88.79.207.77",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.283
+    },
+    {
+      "label": "Gmail / iPad (18.12.2026)",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.333033024230",
+      "mr_equals_score": "N/A (no info_b64)",
+      "dkim_domain_dd": "gmail.com",
+      "sender_ip": "209.85.128.46",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.519
+    }
+  ],
+  "digit_slot_vector_validation": {
+    "observed_alphabet": ["0", "2", "3", "4"],
+    "strictly_discrete": true,
+    "integer_prefix_values": ["2", "3"],
+    "invariant_positions": [1, 3, 4, 5, 6, 12],
+    "variable_positions": [2, 7, 8, 9, 10, 11],
+    "slots": [
+      { "position": 1, "type": "INVARIANT", "values": ["3"] },
+      { "position": 2, "type": "VARIABLE", "values": ["2", "3"] },
+      { "position": 3, "type": "INVARIANT", "values": ["3"] },
+      { "position": 4, "type": "INVARIANT", "values": ["0"] },
+      { "position": 5, "type": "INVARIANT", "values": ["3"] },
+      { "position": 6, "type": "INVARIANT", "values": ["3"] },
+      { "position": 7, "type": "VARIABLE", "values": ["0", "2"] },
+      { "position": 8, "type": "VARIABLE", "values": ["2", "3"] },
+      { "position": 9, "type": "VARIABLE", "values": ["3", "4"] },
+      { "position": 10, "type": "VARIABLE", "values": ["2", "3"] },
+      { "position": 11, "type": "VARIABLE", "values": ["2", "3"] },
+      { "position": 12, "type": "INVARIANT", "values": ["0"], "note": "Present in build 2644B172" }
+    ]
+  },
+  "confirmed_structural_rules": [
+    {
+      "id": "xor_key_longevity",
+      "description": "The static 8-byte XOR key 'uyfwx06b' remained unchanged for over 2 years across all tested builds from 2428B83 (Nov 2024) to 2644B172 (Dec 2026)."
+    },
+    {
+      "id": "gateway_version_vector_length",
+      "description": "Gateway builds 2428B83, 2606B152, and 2642B15x produce 11 fractional digits; build 2644B172 appends a constant 12th digit ('0')."
+    },
+    {
+      "id": "integer_prefix_versioning",
+      "description": "The leading integer digit shifted from '3' in the Nov 2024 build (2428B83) to '2' in all 2026 builds (2606B152–2644B172)."
+    },
+    {
+      "id": "dkim_domain_status_slot_2",
+      "description": "frac[2] == '2' if and only if dd == 'unknown' (Funke Medien), otherwise '3'."
+    },
+    {
+      "id": "mta_origin_slot_11_refined",
+      "description": "frac[11] == '3' for major US/platform infrastructures (Google/Gmail MTAs and Facebook mail-mail.facebook.com), and '2' for German corporate/public gateways (TLVWA, Deutsche Bank, Funke Medien, Burda)."
+    }
+  ]
+}
