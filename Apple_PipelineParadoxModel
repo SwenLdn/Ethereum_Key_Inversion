@@ -1,0 +1,71 @@
+class PipelineParadoxModel:
+    """
+    Modelliert den informationstheoretischen Widerspruch zwischen dem immensen
+    technologischen Filteraufwand (Proofpoint, UUIDv7, XOR-Laufzettel) und dem
+    sturen Kollaps durch diskrete Protokoll-Flags bei Return-Path: <>
+    """
+
+    @staticmethod
+    def simulate_transaction(case_name: str, envelope_to_empty: bool, dkim_pass: bool, dmarc_pass: bool, arc_pass: bool, mantsh_sg: str, route: str) -> dict:
+        # Initialisiere die Bewertung
+        x_icl_score = "2.333033024230" # Standard Inbound OK
+        final_destination = "INBOX"
+        paradox_rating = "Normaler Fluss"
+        reason = "Kryptografisch und logisch konsistent."
+
+        # Fall 1: Der leere Return-Path Trigger (ed=unknown)
+        if envelope_to_empty:
+            if dkim_pass and dmarc_pass:
+                # State Street & Deutsche Börse Paradoxon
+                x_icl_score = "4.233033044320"
+                final_destination = "JUNK (su=heimdall)"
+                paradox_rating = "PARADOX (Kryptografie perfekt, trotzdem JUNK)"
+                reason = "Trotz DKIM=pass, DMARC=pass und optional ARC=pass sorgt der leere Return-Path (Auto-Reply) fuer su=heimdall."
+            elif not dkim_pass and not dmarc_pass and route == "smtpin":
+                # Apple Mailer-Daemon Eigentor
+                x_icl_score = "4.444033034220"
+                final_destination = "JUNK (su=dmarc)"
+                paradox_rating = "EIGENTOR (System verbannt sich selbst)"
+                reason = "Mailer-Daemon sendet ueber externe smtpin-Route. Eigene DMARC-Pruefung schlaegt fehl; landet im Junk."
+            elif not dkim_pass and route == "asmtp":
+                # Apple Mailer-Daemon Bypass
+                x_icl_score = "Kein Score (Direkt)"
+                final_destination = "INBOX"
+                paradox_rating = "BYPASS (Komplett ungeprueft)"
+                reason = "Identischer Bounce laeuft intern ueber asmtp-Route. SPF/DMARC wird uebersprungen."
+            elif mantsh_sg == "Deliver" and not dkim_pass:
+                # Radio Bremen
+                x_icl_score = "4.224033024220"
+                final_destination = "JUNK (su=dmarc)"
+                paradox_rating = "SCHICHTEN-WIDERSPRUCH (Proofpoint vs. Apple)"
+                reason = "Proofpoint (X-MANTSH) meldet sg=Deliver, aber Apples DMARC-Schicht overrulet auf su=dmarc wegen p=quarantine."
+
+        return {
+            "Szenario": case_name,
+            "Route / MTA": route.upper(),
+            "Return-Path empty?": "JA (<>)" if envelope_to_empty else "NEIN",
+            "Proofpoint-Urteil": mantsh_sg,
+            "DKIM / DMARC / ARC": f"{ 'PASS' if dkim_pass else 'FAIL' } / { 'PASS' if dmarc_pass else 'FAIL' } / { 'PASS' if arc_pass else 'FAIL' }",
+            "Erzeugter X-ICL-Score": x_icl_score,
+            "Endstation im Postfach": final_destination,
+            "Paradoxon-Bewertung": paradox_rating,
+            "Erklaerung": reason
+        }
+
+# --- Simulation ausführen ---
+cases = [
+    ("State Street (16.10.2026)", True, True, True, True, "Deliver", "smtpin"),
+    ("Deutsche Börse (23.12.2026)", True, True, True, False, "Deliver", "smtpin"),
+    ("Radio Bremen (03.12.2026)", True, False, False, False, "Deliver", "smtpin"),
+    ("Apple Mailer-Daemon (13.10.2026)", True, False, False, False, "Spam/Unknown", "smtpin"),
+    ("Apple Mailer-Daemon (23.12.2026)", True, False, False, False, "N/A", "asmtp")
+]
+
+print("=== RECONSTRUCTION OF THE PIPELINE CARDINALITY PARADOX ===\n")
+for name, empty_rp, dkim, dmarc, arc, sg, route in cases:
+    report = PipelineParadoxModel.simulate_transaction(name, empty_rp, dkim, dmarc, arc, sg, route)
+    print(f"📌 FAll: {report['Szenario']}")
+    print(f"   Route: {report['Route / MTA']:10s} | Return-Path: {report['Return-Path empty?']:10s} | Krypto: {report['DKIM / DMARC / ARC']}")
+    print(f"   Mantsch sg: {report['Proofpoint-Urteil']:10s} -> X-ICL-Score: {report['Erzeugter X-ICL-Score']:20s} -> Ziel: {report['Endstation im Postfach']}")
+    print(f"   ⚠️ {report['Paradoxon-Bewertung']}")
+    print(f"   Info: {report['Erklaerung']}\n" + "-"*100)
