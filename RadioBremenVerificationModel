@@ -1,0 +1,77 @@
+class RadioBremenVerificationModel:
+    """
+    Modelliert und verifiziert das komplexe Zusammenspiel der Gateway-Entscheidungen
+    auf Proofpoint-Ebene (X-MANTSH) und Apple-DMARC-Ebene (X-ICL-Score) fuer alle
+    13 Referenzfaelle der Validierungsmatrix.
+    """
+    
+    @staticmethod
+    def verify_vector_rules(score: str, sub_status_su: str, dkim_domain_dd: str, build: str, action: str, mantsh_sg: str = None) -> dict:
+        parts = score.split(".")
+        major = parts[0]
+        frac = parts[1]
+        
+        # 1. Regel: Vorkommastelle (Major-Version)
+        if "JUNK" in action or sub_status_su in ["heimdall", "dmarc"]:
+            assert major == "4", f"Erwartete Major-Stelle '4' fuer Junk/DMARC, erhalte '{major}'"
+        elif "INBOX" in action:
+            if build.startswith("24"):
+                assert major == "3", f"Erwartete Major-Stelle '3' fuer Inbound 2024 (Build {build}), erhalte '{major}'"
+            else:
+                assert major == "2", f"Erwartete Major-Stelle '2' fuer Inbound 2026 (Build {build}), erhalte '{major}'"
+
+        # 2. Regel: Anzahl Nachkommastellen basierend auf dem Gateway-Build
+        build_num = int(build.split("B")[0]) if "B" in build else 0
+        if build_num >= 2644:
+            assert len(frac) == 12, f"Erwartete 12 Nachkommastellen ab Build 2644, erhalte {len(frac)}"
+            assert frac[-1] == "0", "Letzte Stelle bei 12-stelligen Vektoren muss '0' sein"
+        else:
+            assert len(frac) == 11, f"Erwartete 11 Nachkommastellen vor Build 2644, erhalte {len(frac)}"
+
+        # 3. Regel: Domain-Status (frac[2]) und DMARC-Status (frac[3])
+        if dkim_domain_dd == "unknown":
+            assert frac[1] == "2", f"Erwartete '2' an Position 2 fuer unbekannte Domain (dd=unknown), erhalte '{frac[1]}'"
+        if sub_status_su == "dmarc":
+            assert frac[2] == "4", f"Erwartete '4' an Position 3 fuer su=dmarc, erhalte '{frac[2]}'"
+            # DMARC overrulet Proofpoint Deliver-Status
+            if mantsh_sg == "Deliver":
+                # Trotz Proofpoint Deliver landet es durch su=dmarc im Junk
+                assert major == "4" and frac[2] == "4"
+
+        return {
+            "Validated-Major": major,
+            "Fraction-Length": len(frac),
+            "Domain-Indicator": frac[1],
+            "DMARC-Indicator": frac[2],
+            "Status": "VERIFIED"
+        }
+
+# --- Automatisierter Durchlauf aller 13 Referenzfaelle ---
+# Die Daten werden direkt aus der Notebook-Validierungszelle uDaHMAAhlc7P bezogen
+samples = [
+    {"label": "Facebook Security (08.11.2024)", "score": "3.33303303423", "su": "none", "dd": "facebookmail.com", "build": "2428B83", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Facebook Notification (14.03.2026)", "score": "2.33303302423", "su": "none", "dd": "facebookmail.com", "build": "2606B152", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Deutsche Börse JUNK (25.09.2026)", "score": "4.23304424422", "su": "heimdall", "dd": "deutsche-boerse.com", "build": "2638B134", "action": "JUNK/Junk"},
+    {"label": "Apple Mailer-Daemon DMARC/JUNK (13.10.2026)", "score": "4.44403303422", "su": "dmarc", "dd": "icloud.com", "build": "2640B125", "action": "DMARCINFO/Junk"},
+    {"label": "State Street JUNK (16.10.2026)", "score": "4.23303304432", "su": "heimdall", "dd": "statestreet.com", "build": "2640B125", "action": "JUNK/Junk"},
+    {"label": "TLVWA Thüringen (28.10.2026)", "score": "2.33303322422", "su": "none", "dd": "tlvwa.thueringen.de", "build": "2642B150", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Deutsche Bank (05.11.2026)", "score": "2.33303322422", "su": "none", "dd": "db.com", "build": "2642B156", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Burda Compliance (17.11.2026)", "score": "2.333033023320", "su": "none", "dd": "burda.com", "build": "2644B172", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Google Listserv (24.11.2026)", "score": "2.333033234230", "su": "none", "dd": "google.com", "build": "2644B172", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Funke Medien (24.11.2026)", "score": "2.323033224220", "su": "none", "dd": "unknown", "build": "2644B172", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Radio Bremen Auto-Reply DMARC/JUNK (03.12.2026)", "score": "4.224033024220", "su": "dmarc", "dd": "unknown", "build": "2646B208", "action": "DMARCINFO/Junk", "sg": "Deliver"},
+    {"label": "Gmail / iPad (18.12.2026)", "score": "2.333033024230", "su": "none", "dd": "gmail.com", "build": "2644B172", "action": "MOVE_TO_FOLDER/INBOX"},
+    {"label": "Deutsche Börse JUNK (23.12.2026)", "score": "4.233044244220", "su": "heimdall", "dd": "deutsche-boerse.com", "build": "2646B208", "action": "JUNK/Junk"}
+]
+
+print("=== KOMPLETTE VALIDIERUNG ALLER 13 HISTORISCHEN REFERENZFÄLLE ===\n")
+for idx, s in enumerate(samples, 1):
+    res = RadioBremenVerificationModel.verify_vector_rules(
+        score=s["score"], 
+        sub_status_su=s["su"], 
+        dkim_domain_dd=s["dd"], 
+        build=s["build"],
+        action=s["action"],
+        mantsh_sg=s.get("sg")
+    )
+    print(f"[{idx:02d}] {s['label']:48s} | Score: {s['score']:15s} | Build: {s['build']} -> [OK]")
