@@ -1,0 +1,394 @@
+{
+  "metadata": {
+    "title": "X-ICL-Score Vector & Header Consistency Validation (v6 - incl. Radio Bremen DMARCINFO/Junk & su=dmarc frac[3]='4' Rule)",
+    "reference_url": "https://github.com/SwenLdn/Ethereum_Key_Inversion/tree/main",
+    "xor_key": "uyfwx06b",
+    "sample_count": 13,
+    "time_span_utc": {
+      "earliest": "2024-11-08T15:55:34+00:00",
+      "latest": "2026-12-23T06:14:29.598000+00:00"
+    },
+    "validation_status": "PASSED",
+    "generated_at": "2026-12-22T22:27:00-08:00"
+  },
+  "consistency_check": [
+    {
+      "label": "Facebook Security (08.11.2024)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2428B83",
+      "fractional_digits": 11,
+      "x_icl_score": "3.33303303423",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "security@facebookmail.com",
+      "dkim_domain_dd": "facebookmail.com",
+      "sender_ip": "69.171.232.150",
+      "x_icl_repid_present": false,
+      "timestamp_delta_seconds": null
+    },
+    {
+      "label": "Facebook Notification (14.03.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2606B152",
+      "fractional_digits": 11,
+      "x_icl_score": "2.33303302423",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "notification@facebookmail.com",
+      "dkim_domain_dd": "facebookmail.com",
+      "sender_ip": "69.171.232.137",
+      "x_icl_repid_present": false,
+      "timestamp_delta_seconds": null
+    },
+    {
+      "label": "Deutsche Börse JUNK (25.09.2026)",
+      "action": "JUNK/Junk",
+      "gateway_build": "2638B134",
+      "fractional_digits": 11,
+      "x_icl_score": "4.23304424422",
+      "mr_equals_score": "OK",
+      "sub_status_su": "heimdall",
+      "envelope_domain_ed": "unknown",
+      "dkim_domain_dd": "deutsche-boerse.com",
+      "sender_ip": "193.29.81.252",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.329
+    },
+    {
+      "label": "Apple Mailer-Daemon DMARC/JUNK (13.10.2026)",
+      "action": "DMARCINFO/Junk",
+      "gateway_build": "2640B125",
+      "fractional_digits": 11,
+      "x_icl_score": "4.44403303422",
+      "mr_equals_score": "OK",
+      "sub_status_su": "dmarc",
+      "envelope_domain_ed": "unknown",
+      "dkim_domain_dd": "icloud.com",
+      "sender_ip": "100.106.193.18",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.315
+    },
+    {
+      "label": "State Street JUNK (16.10.2026)",
+      "action": "JUNK/Junk",
+      "gateway_build": "2640B125",
+      "fractional_digits": 11,
+      "x_icl_score": "4.23303304432",
+      "mr_equals_score": "OK",
+      "sub_status_su": "heimdall",
+      "envelope_domain_ed": "unknown",
+      "dkim_domain_dd": "statestreet.com",
+      "sender_ip": "52.102.149.9",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 1.018
+    },
+    {
+      "label": "TLVWA Thüringen (28.10.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2642B150",
+      "fractional_digits": 11,
+      "x_icl_score": "2.33303322422",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "Mary-Ann.Mirhenn@tlvwa.thueringen.de",
+      "dkim_domain_dd": "tlvwa.thueringen.de",
+      "sender_ip": "195.191.14.100",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.881
+    },
+    {
+      "label": "Deutsche Bank (05.11.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2642B156",
+      "fractional_digits": 11,
+      "x_icl_score": "2.33303322422",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "db.no-reply@db.com",
+      "dkim_domain_dd": "db.com",
+      "sender_ip": "160.83.22.17",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.947
+    },
+    {
+      "label": "Burda Compliance (17.11.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.333033023320",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "Compliance@burda.com",
+      "dkim_domain_dd": "burda.com",
+      "sender_ip": "52.101.169.125",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 1.312
+    },
+    {
+      "label": "Google Listserv (24.11.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.333033234230",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "3qDwFaxYKAJUG3HEDCH70A3-z7+CDG3EAN5DD5A3.1DB@listserv.bounces.google.com",
+      "dkim_domain_dd": "google.com",
+      "sender_ip": "209.85.222.197",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.985
+    },
+    {
+      "label": "Funke Medien (24.11.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.323033224220",
+      "mr_equals_score": "OK",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "noreply@funkemedien.de",
+      "dkim_domain_dd": "unknown",
+      "sender_ip": "88.79.207.77",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.283
+    },
+    {
+      "label": "Radio Bremen Auto-Reply DMARC/JUNK (03.12.2026)",
+      "action": "DMARCINFO/Junk",
+      "gateway_build": "2646B208",
+      "fractional_digits": 12,
+      "x_icl_score": "4.224033024220",
+      "mr_equals_score": "OK",
+      "sub_status_su": "dmarc",
+      "envelope_domain_ed": "unknown",
+      "dkim_domain_dd": "unknown",
+      "sender_ip": "185.17.246.34",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.239,
+      "x_mantsh_summary": {
+        "sg": "Deliver",
+        "st": "IDS",
+        "us": 130,
+        "id": "-udSyMI9onjvmIXXZy4St5hzHl7zUsWG"
+      }
+    },
+    {
+      "label": "Gmail / iPad (18.12.2026)",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "gateway_build": "2644B172",
+      "fractional_digits": 12,
+      "x_icl_score": "2.333033024230",
+      "mr_equals_score": "N/A (no info_b64)",
+      "sub_status_su": "none",
+      "envelope_domain_ed": "swen.werner@gmail.com",
+      "dkim_domain_dd": "gmail.com",
+      "sender_ip": "209.85.128.46",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.519
+    },
+    {
+      "label": "Deutsche Börse JUNK (23.12.2026)",
+      "action": "JUNK/Junk",
+      "gateway_build": "2646B208",
+      "fractional_digits": 12,
+      "x_icl_score": "4.233044244220",
+      "mr_equals_score": "OK",
+      "sub_status_su": "heimdall",
+      "envelope_domain_ed": "unknown",
+      "dkim_domain_dd": "deutsche-boerse.com",
+      "sender_ip": "193.29.81.254",
+      "x_icl_repid_present": true,
+      "timestamp_delta_seconds": 0.598
+    }
+  ],
+  "digit_slot_vector_validation": {
+    "observed_alphabet": [
+      "0",
+      "2",
+      "3",
+      "4"
+    ],
+    "strictly_discrete": true,
+    "integer_prefix_values": [
+      "2",
+      "3",
+      "4"
+    ],
+    "invariant_positions": [
+      4,
+      12
+    ],
+    "variable_positions": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "slots": [
+      {
+        "position": 1,
+        "type": "VARIABLE",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ],
+        "note": "'2' in JUNK/heimdall and Radio Bremen DMARCINFO/Junk, '3' in INBOX, '4' in Apple Mailer-Daemon DMARCINFO/Junk"
+      },
+      {
+        "position": 2,
+        "type": "VARIABLE",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ],
+        "note": "'2' when dd=='unknown' (Funke Medien & Radio Bremen), '4' in Apple Mailer-Daemon DMARCINFO/Junk, else '3'"
+      },
+      {
+        "position": 3,
+        "type": "VARIABLE",
+        "values": [
+          "3",
+          "4"
+        ],
+        "note": "'4' iff su=='dmarc' (Apple Mailer-Daemon & Radio Bremen DMARCINFO/Junk), else '3'"
+      },
+      {
+        "position": 4,
+        "type": "INVARIANT",
+        "values": [
+          "0"
+        ]
+      },
+      {
+        "position": 5,
+        "type": "VARIABLE",
+        "values": [
+          "3",
+          "4"
+        ],
+        "note": "'4' in Deutsche Börse JUNK/heimdall samples, else '3'"
+      },
+      {
+        "position": 6,
+        "type": "VARIABLE",
+        "values": [
+          "3",
+          "4"
+        ],
+        "note": "'4' in Deutsche Börse JUNK/heimdall samples, else '3'"
+      },
+      {
+        "position": 7,
+        "type": "VARIABLE",
+        "values": [
+          "0",
+          "2"
+        ]
+      },
+      {
+        "position": 8,
+        "type": "VARIABLE",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ],
+        "note": "'4' in JUNK/heimdall samples, '2' or '3' in INBOX and DMARCINFO/Junk"
+      },
+      {
+        "position": 9,
+        "type": "VARIABLE",
+        "values": [
+          "3",
+          "4"
+        ]
+      },
+      {
+        "position": 10,
+        "type": "VARIABLE",
+        "values": [
+          "2",
+          "3"
+        ],
+        "note": "'3' in protection.outlook.com samples (Burda & State Street), else '2'"
+      },
+      {
+        "position": 11,
+        "type": "VARIABLE",
+        "values": [
+          "2",
+          "3"
+        ]
+      },
+      {
+        "position": 12,
+        "type": "INVARIANT",
+        "values": [
+          "0"
+        ],
+        "note": "Present in builds 2644B172 and 2646B208"
+      }
+    ]
+  },
+  "confirmed_structural_rules": [
+    {
+      "id": "xor_key_longevity",
+      "description": "The static 8-byte XOR key 'uyfwx06b' remained unchanged for over 2 years across all tested builds from 2428B83 (Nov 2024) to 2646B208 (Dec 2026)."
+    },
+    {
+      "id": "gateway_version_vector_length",
+      "description": "Gateway builds 2428B83, 2606B152, 2638B134, 2640B125, and 2642B15x produce 11 fractional digits; builds 2644B172 and 2646B208 append a constant 12th digit ('0')."
+    },
+    {
+      "id": "routing_class_prefix_x_abc",
+      "description": "The leading prefix X.abc cleanly separates the observed delivery and authentication states: '2.333' (or '2.323' when dd=unknown) for INBOX (su=none), '4.233' for JUNK/Junk (su=heimdall), '4.224' for DMARCINFO/Junk with dd=unknown (Radio Bremen, su=dmarc), and '4.444' for DMARCINFO/Junk with dkim=fail and missing PTR (Apple Mailer-Daemon, su=dmarc)."
+    },
+    {
+      "id": "junk_heimdall_slot_8",
+      "description": "Both JUNK/heimdall samples (Deutsche Börse and State Street) share integer prefix '4', frac[1]=='2', and frac[8]=='4'."
+    },
+    {
+      "id": "dmarc_status_slot_3_rule",
+      "description": "frac[3] == '4' if and only if su == 'dmarc' (both Apple Mailer-Daemon '4.44403303422' and Radio Bremen '4.224033024220'), whereas all su='none' and su='heimdall' samples have frac[3] == '3'. Combined with frac[2] == '2' for dd='unknown', Radio Bremen yields 4.224... despite X-MANTSH sg=Deliver."
+    },
+    {
+      "id": "integer_prefix_versioning",
+      "description": "For INBOX deliveries, the leading integer digit shifted from '3' in the Nov 2024 build (2428B83) to '2' in all 2026 INBOX builds (2606B152–2644B172), whereas both JUNK/heimdall and DMARCINFO/Junk use '4'."
+    },
+    {
+      "id": "outlook_path_slots",
+      "description": "Both Microsoft protection.outlook.com deliveries (Burda Compliance and State Street) share frac[7] == '0' and frac[10] == '3'."
+    },
+    {
+      "id": "mta_origin_slot_11_refined",
+      "description": "frac[11] == '3' for major US/platform infrastructures (Google/Gmail MTAs and Facebook mail-mail.facebook.com), and '2' for German corporate/public gateways (TLVWA, Deutsche Bank, Funke Medien, Burda, Deutsche Börse, Radio Bremen), State Street, and outbound.qs.icloud.com."
+    },
+    {
+      "id": "asmtp_vs_smtpin_pipeline_bypass",
+      "description": "Inbound external traffic via p00-icloudmta-smtpin-* undergoes SPF/DKIM/DMARC checks and receives X-ICL-Info + X-ICL-Score (e.g. outbound.qs.icloud.com on 13.10.2026). Internal/authenticated bounce traffic via p00-icloudmta-asmtp-* (e.g. outbound.ci.icloud.com on 23.12.2026, build 2646B208) bypasses Authentication-Results and X-ICL-Info/X-ICL-Score completely, delivering directly to MOVE_TO_FOLDER/INBOX while only attaching X-ICL-RepId to the original outbound message headers."
+    }
+  ],
+  "pipeline_routing_comparison": {
+    "asmtp_bounce_reference": {
+      "label": "Apple Mailer-Daemon Bounce via asmtp (23.12.2026)",
+      "entry_mta": "p00-icloudmta-asmtp-us-central-1k-60-percent-0",
+      "gateway_build": "2646B208",
+      "action": "MOVE_TO_FOLDER/INBOX",
+      "authentication_results_present": false,
+      "x_icl_info_present": false,
+      "x_icl_score_present": false,
+      "embedded_outbound_repid": "01a2a183-e54a-70c6-9289-fbdf336a39b3",
+      "embedded_outbound_repid_utc": "2026-12-23T06:08:25.418000+00:00",
+      "dsn_status": "5.4.4",
+      "dsn_diagnostic": "unable to look up host frpexch12.oa.pnrad.net: Name or service not known"
+    }
+  }
+}
